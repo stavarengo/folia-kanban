@@ -3,7 +3,7 @@
 > [!WARNING]
 > **Experimental, and off by default.** Agents in columns may change or break in any release, so use it at your own risk. To try it, open **Settings → Folia Kanban → Experimental** and switch on **Agents in columns**. Until you do, no agent starts and none of this page shows: no countdown, no launch, no **Agent** chip, and no **Agents in columns** settings. The one thing that still happens, and what the switch does to running sessions, is in [Switching it on and off](#switching-it-on-and-off).
 
-A column can start an AI agent on every card that enters it. Drop a card into a column the board note marks with `agent:`, and after a short wait the plugin runs a command of your choosing on that card. The default command opens a [Claude Code](https://code.claude.com) session in a terminal window of its own, which works the card through the board's [agent access (MCP)](mcp.md) like a teammate would: it assigns itself, comments, ticks subtasks, and moves the card where it belongs when it is done.
+A column can start an AI agent on a card moved into it. Move a card into a column the board note marks with `agent:`, on the board or through a connected assistant, and after a short wait the plugin runs a command of your choosing on that card. Editing or syncing the note itself does not start it. The default command opens a [Claude Code](https://code.claude.com) session in a window on Folia's own tmux server, which works the card through the board's [agent access](ai-assistant.md) like a teammate would: it assigns itself, comments, ticks subtasks, and moves the card where it belongs when it is done.
 
 Desktop only, macOS and Linux. Agent access has to be on: the agent reaches the board through it, and no launch happens without it.
 
@@ -29,7 +29,7 @@ columns:
 | `effort` | Handed over as `{{effort}}` and `FOLIA_EFFORT`; the default passes it to `claude --effort`. |
 | `args` | A list of extra arguments, as `{{args}}` and `FOLIA_ARGS`. One string is read as a list of one. |
 
-Each field is taken from the column first, then from the board note's top-level `agent:`, so a column without `cwd` runs in the board's. A card can carry `agent:` too, but only its `model` and `effort` count, and they win over both. Keys the plugin does not read are kept, and editing the column from the board keeps the whole mapping. A column with `filter:` (a lane) is never an agent column, and the Edit column dialog has no field for `agent:`: it is written by hand in the board note.
+Each field is taken from the column first, then from the board note's top-level `agent:`, so a column without `cwd` runs in the board's. A card can carry `agent:` too, but only its `model` and `effort` count, and they win over both. Keys the plugin does not read are kept, and editing the column from the board keeps the whole mapping. A column with a filter rule is never an agent column, and the Edit column dialog has no field for `agent:`: it is written by hand in the board note.
 
 `cwd` resolves like this:
 

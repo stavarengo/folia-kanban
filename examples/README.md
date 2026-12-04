@@ -6,7 +6,7 @@ Welcome! This folder is a ready-to-open **Obsidian vault** with a few example bo
 
 1. **Open this `examples/` folder as a vault** in Obsidian (`Open folder as vault` → pick this `examples/` folder). The Feature Showcase board points `card-folder` at `feature-showcase/Cards`, read **from the vault root**, so this folder needs to be the vault root for it to resolve.
 2. Enable **Folia Kanban** under Settings → Community plugins (install it manually first if needed — see the repo's main README). Trust the author if Obsidian prompts you.
-3. Click any board note (below) in the file explorer — it opens as the board. The command **"Folia Kanban: Open board"** and the layout-grid ribbon icon do the same thing without hunting for the note first; Ctrl or Cmd click on the icon opens the board in a new tab, add Alt for a split and Alt+Shift for a new window. To see the note's raw Markdown, use the **Edit as markdown** button in the tab header; the button in the editor takes you back.
+3. Click any board note (below) in the file explorer — by default it opens as the board. The command **"Folia Kanban: Open board"** and the layout-grid ribbon icon do the same thing without hunting for the note first; Ctrl or Cmd click on the icon opens the board in a new tab, add Alt for a split and Alt+Shift for a new window. To see the note's raw Markdown, use the **Edit as markdown** button in the tab header; the button in the editor takes you back.
 4. Want a board of your own to play with? Run **Create board** from the command palette, or right-click a folder here and pick **New Folia board** — the note comes out with its properties already in place and opens as an empty board. **Convert this note into a board** does the same to a note you already have.
 
 > [!note]
@@ -119,14 +119,14 @@ The first two notes keep headings that organise their content. Those headings ar
 ## Authoring gotchas (worth knowing)
 
 - `card-folder` is read **from the vault root** and, when no folder is there but one sits beside the board note, **relative to the board note**. Write it as `./Cards` (or `../shared/Cards`) to mean the board-note reading and only that — which is what makes `basic/` portable, while `feature-showcase/Cards` names its path from the vault root. It can never resolve outside the vault, and the vault root itself is not a valid card folder. A folder spelled exactly as written always wins; failing that, one that differs only in letter case is used and named in the notice bar (see `letter-case/`), and when two or more do, the board shows none of them and adds no card until you say which.
-- A card joins a column by `status` matching a column **`id`** exactly (case-sensitive); an unknown/missing status lands in the first column.
+- Match `status` to a column **`id`** exactly, including case. With a missing or unknown `status`, subcards stay nested and other cards start in the first column. If that column has a rule, the card can appear elsewhere.
 - Name a card once. Folia derives its file name and keeps the whole title in `title:` only when the file name cannot hold it exactly. `[[wikilinks]]` still name files. `card-title: heading` opts into heading titles; an omitted property, `auto` or an unknown value uses `filename`.
-- A subcard (`- [ ] [[Child]]`) is pulled out of its own column and shown nested under its parent.
-- A column `filter:` **replaces** its status bucket (it's a lane), and a lane takes no card by hand: a drop it does not match is refused, and so is `move_card` / `create_card` through the MCP server. Adding a card is the exception where the rule names plain values — the card is written with them — and a lane whose rule a new card could never meet shows its rule instead of an add button. The `context:` search token matches the **folder name**. A lane filtering on `unread:` shows each reader their own set, since read-state is per install, not in the notes.
+- A subcard (`- [ ] [[Child]]`) normally nests under its parent. A different valid `status` gives it a separate tile with a ↳ parent reference wherever the column rules show it.
+- A `filter:` gives the column a rule. A drop that fails the rule is refused, and so is an agent's `move_card` or `create_card` through agent access (the MCP server). That server cannot tell who is reading, so it cannot check `unread:` or `assignee:me`. When the answer depends on one of them, it makes the write and returns a warning. Adding a card is the exception where the rule names plain values — the card is written with them — and a column whose rule a new card could never meet shows its rule instead of an add button. The `context:` search token matches the **folder name**. A column whose rule filters on `unread:` shows each reader the cards marked unread in their own Folia settings, not in the notes. Settings that are shared or synced carry the same name and read marks along.
 
 ## Learn more
 
-For full plugin docs, installation, and configuration, see [the repo's main README](../README.md).
+For installation, see [the repo's main README](../README.md). The main features are described in [docs/features.md](../docs/features.md), and every setting and command, and the board and card properties, in [docs/reference.md](../docs/reference.md).
 
 ## Theme foundations
 

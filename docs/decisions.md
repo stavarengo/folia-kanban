@@ -46,7 +46,7 @@ So the answer is unchanged: technically yes, cleanly no.
 
 **What would change this:** a public API for creating a leaf (or hosting an editor) outside the workspace tree, or a supported editable Markdown embed. Before spiking again, re-check the four facts above against the installed `node_modules/obsidian/obsidian.d.ts`: whether a leaf can be created outside the workspace tree, whether `WorkspaceSplit` is constructible, what `MarkdownEditView`'s constructor takes, and whether an embed registry (`embedRegistry` / `EmbedCreator` / `registerEmbed`) exists at all. Note also that Obsidian defers background leaves, so an off-screen board stays empty until focused, which applies to whatever would host the two panes.
 
-Until then, the shipped answer is the swap: a board note opens as the board and the tab header button flips it to the Markdown editor and back, one tab either way (see the README, "The board and the Markdown editor are the same tab").
+Until then, the shipped answer is the swap: by default a board note opens as the board in the main area, and the tab header button flips that tab to the Markdown editor and back, one tab either way ([markdown.md, "See the note behind the board"](markdown.md#see-the-note-behind-the-board) describes the button).
 
 ## The card detail panel as a side panel, split or floating
 
@@ -98,7 +98,7 @@ Comment timestamps are written by `stamp()` (`src/model/dates.ts`) in local time
 
 The line grammar is what makes carrying a timezone expensive rather than cheap. `TS_LINE_RE` in `src/model/card.ts` restricts the timestamp capture to `[0-9: -]`, so `Z` or `+02:00` does not parse at all (a `-05:00` suffix would parse by accident), and `sortKey` in `src/model/unread.ts` orders comments by zero-padding each run of digits and comparing text — it has no notion of an offset to normalize. Carrying a timezone therefore means changing the parse, the ordering and the write format together, and doing it in a way every note already written stays readable through. That is a feature with a design, not a cheap addition, and nobody has asked for it.
 
-So the documented answer is the README caveat under "Unread comments": stamps are read as being on the reader's clock, and anything automated writing comments into a vault should stamp them in the reader's local time, exactly as the plugin does.
+So the documented answer is the caveat in [Card comments, "Good to know"](features/card-comments.md#good-to-know): stamps are read as being on the reader's clock, and anything automated writing comments into a vault should stamp them in the reader's local time. The plugin itself stamps in the local time of the computer it runs on.
 
 **What would change this:** a real report of comments written across timezones being missed. The design would then have to keep `- _YYYY-MM-DD HH:mm @name:_` readable for every existing note.
 

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="820" viewBox="0 0 400 328" role="img" aria-labelledby="title description" font-family="Arial, Helvetica, sans-serif">
+  <title id="title">How your AI assistant reaches your boards</title>
+  <desc id="description">You can open or close a door between your AI assistant and all the Folia boards and their cards in your vault. Your AI assistant cannot browse your other notes.</desc>
+  <rect x="0.5" y="0.5" width="399" height="327" rx="14" fill="#f6f3fa" stroke="#e1dce9"/>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 15H148Q153 15 157 19L168 30H191Q201 30 201 40V299Q201 312 188 312H27Q14 312 14 299V25Q14 15 24 15Z" fill="#fffefe"/>
+    <path d="M14 54V25Q14 15 24 15H148Q153 15 157 19L168 30H191Q201 30 201 40V54Z" fill="#eeebf3"/>
+    <path d="M201 189V40Q201 30 191 30H168L157 19Q153 15 148 15H24Q14 15 14 25V299Q14 312 27 312H188Q201 312 201 299V250" fill="none" stroke="#81798e" stroke-width="2"/>
+    <path d="M15 54H200M15 174H200" fill="none" stroke="#d8d2df" stroke-width="1.5"/>
+    <g transform="translate(78 65)" fill="#f6f4f8" stroke="#776e82" stroke-width="1.65">
+      <rect x="1" y="7" width="33" height="34" rx="3" transform="rotate(-9 17 24)"/>
+      <path d="M14 2H42L51 11V40Q51 43 48 43H14Q11 43 11 40V5Q11 2 14 2Z"/>
+      <path d="M42 3V11H50M19 18H42M19 24H40M19 30H34" fill="none"/>
+    </g>
+    <g transform="translate(51 185)">
+      <rect x="-5" y="-3" width="92" height="61" rx="5" fill="#f0e9fa" stroke="#776e82" stroke-width="1"/>
+      <rect width="92" height="61" rx="5" fill="#f0e9fa" stroke="#674497" stroke-width="1.6"/>
+      <g transform="translate(6 7)"><rect width="25" height="47" rx="2.5" fill="#dbceeb"/><path d="M5 6H14" stroke="#7a6296" stroke-width="2"/><rect x="3" y="13" width="19" height="11" rx="2" fill="#7a6296"/><rect x="3" y="27" width="19" height="11" rx="2" fill="#7a6296"/></g><g transform="translate(33.5 7)"><rect width="25" height="47" rx="2.5" fill="#dbceeb"/><path d="M5 6H14" stroke="#7a6296" stroke-width="2"/><rect x="3" y="13" width="19" height="11" rx="2" fill="#7a6296"/></g><g transform="translate(61 7)"><rect width="25" height="47" rx="2.5" fill="#dbceeb"/><path d="M5 6H14" stroke="#7a6296" stroke-width="2"/><rect x="3" y="13" width="19" height="11" rx="2" fill="#7a6296"/><rect x="3" y="27" width="19" height="11" rx="2" fill="#7a6296"/></g>
+    </g>
+    <path d="M310 118V109Q310 89 290 89H208" fill="none" stroke="#963d40" stroke-width="2.3" stroke-dasharray="4.3 5.3"/>
+    <circle cx="201" cy="89" r="10" fill="#f6f3fa"/>
+    <path d="M195 83L207 95M207 83L195 95" stroke="#963d40" stroke-width="3.5"/>
+    <path d="M183 243V191H204V243Z" fill="#f0e9fa"/>
+    <path d="M183 243V190H204V243M183 244H204" fill="none" stroke="#674497" stroke-width="1.5"/>
+    <path d="M203 191L225 181V234L203 244Z" fill="#c0a3e6" stroke="#674497" stroke-width="2.3"/>
+    <circle cx="219" cy="211" r="2" fill="#674497"/>
+    <path d="M310 188V218Q310 248 283 248H214Q201 248 194 238L185 226Q181 220 171 220H151" fill="none" stroke="#674497" stroke-width="3.6"/>
+    <path d="M158 214L150 220L158 226" fill="none" stroke="#674497" stroke-width="3.6"/>
+    <path d="M250 115H370Q383 115 383 128V173Q383 186 370 186H318L305 197V186H250Q237 186 237 173V128Q237 115 250 115Z" fill="#eee6f6" stroke="#674497" stroke-width="1.5"/>
+    <g transform="translate(245 120)">
+      <path d="M0 -12Q2 -2 11 0Q2 2 0 12Q-2 2 -11 0Q-2 -2 0 -12Z" fill="#674497" stroke="#f6f3fa" stroke-width="2.5"/>
+    </g>
+  </g>
+  <text x="28" y="43" text-anchor="start" font-size="22" font-weight="700" fill="#302937"><tspan x="28" dy="0">Your vault</tspan></text>
+  <text x="107" y="136" text-anchor="middle" font-size="20" font-weight="700" fill="#302937"><tspan x="107" dy="0">Your other notes</tspan></text>
+  <text x="107" y="158" text-anchor="middle" font-size="18" font-weight="400" fill="#574f60"><tspan x="107" dy="0">not on a board</tspan></text>
+  <text x="107" y="273" text-anchor="middle" font-size="22" font-weight="700" fill="#302937"><tspan x="107" dy="0">Your boards</tspan></text>
+  <text x="107" y="296" text-anchor="middle" font-size="18" font-weight="400" fill="#574f60"><tspan x="107" dy="0">and their cards</tspan></text>
+  <text x="302" y="43" text-anchor="middle" font-size="18" font-weight="500" fill="#963d40"><tspan x="302" dy="0">It cannot browse</tspan> <tspan x="302" dy="20.7">your other notes</tspan></text>
+  <text x="310" y="145" text-anchor="middle" font-size="21" font-weight="650" fill="#302937"><tspan x="310" dy="0">Your AI</tspan> <tspan x="310" dy="24.15">assistant</tspan></text>
+  <text x="299" y="273" text-anchor="middle" font-size="20" font-weight="700" fill="#674497"><tspan x="299" dy="0">A door you open</tspan></text>
+  <text x="299" y="296" text-anchor="middle" font-size="18" font-weight="400" fill="#574f60"><tspan x="299" dy="0">and can close</tspan></text>
+</svg>
