@@ -6,7 +6,7 @@ Folia Kanban can let an AI assistant help you with your boards. This is optional
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.dark.svg" width="560">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.light.svg">
-  <img alt="Your vault holds your boards and their cards, and your other notes. Your AI assistant is outside the vault and reaches your boards and their cards through a door you open and can close. That door leads to your boards and their cards, not to your other notes." src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.dark.svg" width="560">
+  <img alt="Through a door you can open or close, your assistant can work on your boards and their cards. It cannot open your other notes through Folia. Obsidian can update links in those notes when a card file is renamed." src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.dark.svg" width="560">
 </picture>
 </p>
 
