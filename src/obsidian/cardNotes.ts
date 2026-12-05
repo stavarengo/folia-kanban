@@ -3,14 +3,14 @@ import { TFile, TFolder, Vault, parseFrontMatterTags } from "obsidian";
 import type { Card, CardFrontmatter, ContextConfig, TitleMode } from "../model/types";
 import { cardStats, parseSubtasks } from "../model/card";
 import { splitFrontmatter } from "../model/noteProperties";
-import { resolveTitle } from "../model/cardTitle";
+import { CONTEXT_NOTE_BASENAME, resolveTitle } from "../model/cardTitle";
 import { ContextFrontmatterSchema, DataCorruptionError, decode } from "../model/schemas";
 import { readNote } from "./failures";
 import { parseFrontmatter } from "./frontmatter";
 import { isBoardFrontmatter } from "./viewMode";
 
 /** The per-context config note (#14). Lives inside a context subfolder; read-only for the plugin. */
-export const CONTEXT_NOTE = "_context.md";
+export const CONTEXT_NOTE = `${CONTEXT_NOTE_BASENAME}.md`;
 
 /** A card's note, with the text it was told apart from a board's by. */
 export interface CardNote {

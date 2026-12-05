@@ -12,6 +12,10 @@ import type { CardFrontmatter, TitleMode, TitleSource } from "./types";
 /** The frontmatter key holding a title its file name cannot spell. */
 export const TITLE_KEY = "title";
 
+/** The name of a context's own note (#14), which its board reads as that context's settings. */
+export const CONTEXT_NOTE_BASENAME = "_context";
+const CONTEXT_NOTE_NAME_RE = new RegExp(`^${CONTEXT_NOTE_BASENAME}$`, "i");
+
 const TITLE_MODES: readonly TitleMode[] = ["filename", "heading"];
 
 // Every control character but the ones that are white space, which become a space instead.
@@ -50,7 +54,9 @@ export function sanitizeFilename(name: string): string {
     .replace(/^[. ]+|[. ]+$/g, "")
     // Device names Windows will not let a file have, whatever follows the first dot. A port is
     // named with a digit or with one of the superscripts ¹ ² ³.
-    .replace(/^(con|prn|aux|nul|conin\$|conout\$|com[\d¹²³]|lpt[\d¹²³])(?=\.|$)/i, "$1 card");
+    .replace(/^(con|prn|aux|nul|conin\$|conout\$|com[\d¹²³]|lpt[\d¹²³])(?=\.|$)/i, "$1 card")
+    // A card named like a context's own note would stop being a card and start configuring one.
+    .replace(CONTEXT_NOTE_NAME_RE, "$& card");
   return base || "Untitled card";
 }
 

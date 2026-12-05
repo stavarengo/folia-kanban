@@ -1397,6 +1397,19 @@ describe("what a connected assistant can make a board read", () => {
     ).rejects.toThrow(/would also have changed the note's properties/);
     expect(app.vault.text(card)).toBe(text);
   });
+
+  // A context's own note configures that context and is no card, so no card is ever named like it.
+  it("names a card titled like a context's own note so that it stays a card", async () => {
+    const { host } = vault();
+    const { path } = (await call(host, "create_card", {
+      board: A,
+      title: "_context",
+      column: "todo",
+    })) as { path: string };
+    expect(path).toBe("Work/Cards/_context card.md");
+    const read = (await call(host, "get_card", { board: A, card: path })) as { title: string };
+    expect(read.title).toBe("_context");
+  });
 });
 
 describe("the values a card's own fields will and will not take", () => {
