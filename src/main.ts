@@ -27,6 +27,7 @@ import {
   type StoredSettings,
 } from "./settings";
 import {
+  AGENT_ACCESS_HEADING,
   MCP_TOKEN_COPY,
   MCP_TOKEN_REGENERATE,
   MCP_TOKEN_UNAVAILABLE,
@@ -486,7 +487,7 @@ export default class FoliaKanbanPlugin extends Plugin {
     // and the address is not visible anywhere else until someone opens the settings tab.
     if (state.kind === "running" && !isLoopbackBindAddress(state.bindAddress)) {
       new Notice(
-        `Folia Kanban: agent access is reachable on ${state.bindAddress}, port ${state.port} — not just on this computer. Anything on that network holding the token can change every board in this vault.`,
+        `Folia Kanban: ${AGENT_ACCESS_HEADING} is reachable on ${state.bindAddress}, port ${state.port} — not just on this computer. Anything on that network holding the access key can change every board in this vault.`,
         10000,
       );
       return;
@@ -496,7 +497,7 @@ export default class FoliaKanbanPlugin extends Plugin {
     // failure says both what broke and that the switch is now lying. It names the address that was
     // actually tried: the settings may have moved on while the start was queued.
     new Notice(
-      `Folia Kanban: agent access could not start on address ${state.bindAddress}, port ${state.port}. ${state.message}`,
+      `Folia Kanban: ${AGENT_ACCESS_HEADING} could not start on address ${state.bindAddress}, port ${state.port}. ${state.message}`,
       10000,
     );
   }

@@ -41,7 +41,7 @@ Folia Kanban gives you a board and leaves the way you work to you. Call the colu
 
 The connection is between Folia and your assistant, on this computer. Folia itself sends nothing to an AI service, but your assistant may send what it reads to its online service, and any access you gave it elsewhere, such as to your files, still applies.
 
-To turn it on, open Settings → **Folia Kanban** and switch on **Enable agent access**. Switch it off and the connection closes. [What to know before you switch it on, and how to connect your assistant](https://github.com/stavarengo/folia-kanban/blob/main/docs/ai-assistant.md)
+To turn it on, open Settings → **Folia Kanban** and switch on **Enable AI assistant access**. Switch it off and the connection closes. [What to know before you switch it on, and how to connect your assistant](https://github.com/stavarengo/folia-kanban/blob/main/docs/ai-assistant.md)
 
 **Experimental:** a separate switch, off by default, lets a column start a program you choose on this computer, by default the Claude Code assistant, when a card is moved into it. That program can use the same files you can, and Folia hands it your access key without you doing anything. It works on Mac and Linux, and needs the connection above switched on. [Agents in columns](https://github.com/stavarengo/folia-kanban/blob/main/docs/agents-in-columns.md)
 

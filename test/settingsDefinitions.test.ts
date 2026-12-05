@@ -278,7 +278,7 @@ describe("settingDefinitions", () => {
       expect(SETTING_COPY[key].desc, key).toMatch(/\bOnly used\b/);
     // The token rows are gated the same way without being settings, so they are named here.
     for (const copy of [MCP_TOKEN_COPY, MCP_TOKEN_REGENERATE])
-      expect(copy.desc, copy.name).toContain("until agent access is on");
+      expect(copy.desc, copy.name).toContain("until AI assistant access is on");
   });
 
   // Both tabs ask this one question, so a row cannot be live on one path and greyed on the other.

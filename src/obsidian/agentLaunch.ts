@@ -77,7 +77,7 @@ export interface LaunchHost {
 
 /** The notice for a launch that found no server to hand its agent. */
 export function noServerNotice(title: string): string {
-  return `Folia Kanban: no agent was started for "${title}": agent access is off, restarting, or its server is not running. Turn on ${SETTING_COPY.mcpEnabled.name} under Settings → Folia Kanban → ${AGENT_ACCESS_HEADING}, then move the card in again.`;
+  return `Folia Kanban: no agent was started for "${title}": ${AGENT_ACCESS_HEADING} is off, restarting, or not running. Turn on ${SETTING_COPY.mcpEnabled.name} under Settings → Folia Kanban → ${AGENT_ACCESS_HEADING}, then move the card in again.`;
 }
 
 /**
@@ -262,7 +262,7 @@ async function prepare(
   const url = mcpUrl(endpoint);
   if (url === null) {
     deps.notify(
-      `Folia Kanban: no agent was started for "${file.basename}": agent access listens on a link-local address with an interface (${endpoint.address}), which no MCP client can dial. Bind it to another address.`,
+      `Folia Kanban: no agent was started for "${file.basename}": ${AGENT_ACCESS_HEADING} listens on a link-local address with an interface (${endpoint.address}), which no MCP client can dial. Bind it to another address.`,
     );
     return null;
   }

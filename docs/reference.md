@@ -85,7 +85,7 @@ Settings, under Settings → **Folia Kanban**, with defaults in brackets:
   - **Your name**: signs your comments and is who "me" means (empty).
   - **What history records**: Moves only, Structural changes or Everything (Everything).
 - AI assistant access
-  - **Enable agent access** (off), **Server port** (27125), **Bind address** (127.0.0.1), **Agent token** and **Replace the token**.
+  - **Enable AI assistant access** (off), **Server port** (27125), **Bind address** (127.0.0.1), **Access key** and **Replace the access key**.
 - Agents in columns, shown only while the Experimental switch is on
   - **Command**, **Prompt** and **Wait before starting** (10 seconds, 0 to 60).
 - Experimental

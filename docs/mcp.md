@@ -19,17 +19,17 @@ This page is the full technical detail of agent access: settings, network use, c
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-settings.dark.png">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-settings.light.png">
-  <img alt="The AI assistant access settings: Enable agent access switched on, Server port 27125, Bind address 127.0.0.1, then the Agent token and Replace the token rows" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-settings.dark.png">
+  <img alt="The AI assistant access settings: Enable AI assistant access switched on, Server port 27125, Bind address 127.0.0.1, then the Access key and Replace the access key rows" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-settings.dark.png">
 </picture>
 </p>
 
 | Setting | What it is |
 | --- | --- |
-| **Enable agent access** | Off by default. Switching it on generates the token (once, kept afterwards) and starts the server. |
+| **Enable AI assistant access** | Off by default. Switching it on generates the token (once, kept afterwards) and starts the server. |
 | **Server port** | `27125` by default; any port from 1024 to 65535. Change it if something else already holds it. |
 | **Bind address** | `127.0.0.1` by default, which keeps the server on this computer. `0.0.0.0` is every IPv4 address it has, `::` every address. Any address other than loopback puts it on a network. When you enter a network address in Settings, Folia asks you to confirm it. If that setting arrives through sync or was already saved when Obsidian starts, Folia can start listening there and then show a notice. Read [Moving it off this computer](#moving-it-off-this-computer) before you do. |
-| **Agent token** | Copies the token. On Obsidian 1.13 and later the row itself is the action: select it. Older versions draw a **Copy token** button on the row. Disabled while agent access is off. The token is a password for every board in this vault: use it only to connect your client. There is no token until agent access is on. |
-| **Replace the token** | For when the old token has been somewhere it should not have been. On Obsidian 1.13 and later select the row; older versions draw a **Replace token** button on it. Disabled while agent access is off, so revoke the token before you switch access off. After you confirm (**Replace the agent token?**, confirmed with **Replace token**), it issues a new token, copies it, and locks out every client still holding the old one until you paste the new one in. Switching agent access off and on again does *not* change the token, so a client configured once keeps working. |
+| **Access key** | Copies the token. On Obsidian 1.13 and later the row itself is the action: select it. Older versions draw a **Copy key** button on the row. Disabled while agent access is off. The token is a password for every board in this vault: use it only to connect your client. There is no token until agent access is on. |
+| **Replace the access key** | For when the old token has been somewhere it should not have been. On Obsidian 1.13 and later select the row; older versions draw a **Replace key** button on it. Disabled while agent access is off, so revoke the token before you switch access off. After you confirm (**Replace the access key?**, confirmed with **Replace key**), it issues a new token, copies it, and locks out every client still holding the old one until you paste the new one in. Switching agent access off and on again does *not* change the token, so a client configured once keeps working. |
 
 If the port is already taken, or the bind address is not one this computer actually has, the plugin says so in a notice naming the address, the port and the reason. The toggle stays on, because it is what you asked for and the fix is usually a different port rather than giving up. But nothing is listening until you change it, and the plugin does not keep retrying a bind it already knows fails.
 
@@ -44,7 +44,7 @@ claude mcp add --scope user --transport http folia-kanban http://127.0.0.1:27125
   --header "Authorization: Bearer <token>"
 ```
 
-`--scope user` makes the server available to Claude Code in every folder; leave it out to register it only for the folder you run the command in. After **Replace token**, remove the old registration (`claude mcp remove folia-kanban --scope user`, or without `--scope user` in a folder you registered it in) and run the command again with the new token.
+`--scope user` makes the server available to Claude Code in every folder; leave it out to register it only for the folder you run the command in. After **Replace key**, remove the old registration (`claude mcp remove folia-kanban --scope user`, or without `--scope user` in a folder you registered it in) and run the command again with the new token.
 
 A session started by an [agent column](agents-in-columns.md) needs none of this, since it gets the server from the [Folia Mod](agents-in-columns.md#the-folia-mod). A registration of your own takes the mod's place in those sessions, though, because Claude Code keeps one server per URL and lets yours win; that page says what this costs and how to keep both.
 
@@ -79,7 +79,7 @@ Understand what you are choosing:
 Either way, any machine that can reach that address and holds the token can read and change every board in this vault, exactly as you can. The token is the whole of the boundary at that point, so:
 
 - Move it only onto a network you actually trust, for as long as you need it, and put it back on `127.0.0.1` afterwards.
-- Treat the token as what it now is, a password reachable from other machines. **Replace token** after any run where it might have gone somewhere it should not have.
+- Treat the token as what it now is, a password reachable from other machines. **Replace key** after any run where it might have gone somewhere it should not have.
 
 The rules for the address:
 

@@ -42,26 +42,16 @@ Turning Folia's switch on and off is a click. Connecting an assistant is one tec
 ## Turn it on
 
 1. Open Obsidian's **Settings** and choose **Folia Kanban** in the list on the left.
-2. Under the heading **AI assistant access**, switch on **Enable agent access**. The switch calls your assistant an "agent". Leave the next two rows, **Server port** and **Bind address**, as they are.
-3. Further down, click the row **Agent token**. In older versions of Obsidian, click the **Copy token** button on that row instead. This copies your access key, the private key that lets your assistant in. Keep it as safe as a password. The row works only while **Enable agent access** is on.
+2. Under the heading **AI assistant access**, switch on **Enable AI assistant access**. Leave the next two rows, **Server port** and **Bind address**, as they are.
+3. Further down, click the row **Access key**. In older versions of Obsidian, click the **Copy key** button on that row instead. This copies your access key, the private key that lets your assistant in. Keep it as safe as a password. The row works only while **Enable AI assistant access** is on.
 
-The switch from step 2:
-
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-switch.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-switch.light.png">
-  <img alt="Folia Kanban's settings under the heading AI assistant access, with Enable agent access switched on" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-switch.dark.png">
-</picture>
-</p>
-
-The row from step 3, further down the same screen:
+That part of the settings, with the switch on:
 
 <p>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-key.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-key.light.png">
-  <img alt="The Agent token row, which copies your access key when clicked, and under it the Replace the token row" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-key.dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-settings.dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-settings.light.png">
+  <img alt="Folia Kanban's settings under the heading AI assistant access: Enable AI assistant access switched on, then the rows Server port, Bind address, Access key and Replace the access key" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-settings.dark.png">
 </picture>
 </p>
 
@@ -89,14 +79,14 @@ Ask your assistant something like this, with the names of your own cards and col
 
 ## Turn it off
 
-Open Settings → **Folia Kanban** and switch off **Enable agent access**. The connection closes, and no assistant can get in through Folia until you switch it on again. Your access key stays the same, so when you switch it back on, every assistant you connected before can get in again.
+Open Settings → **Folia Kanban** and switch off **Enable AI assistant access**. The connection closes, and no assistant can get in through Folia until you switch it on again. Your access key stays the same, so when you switch it back on, every assistant you connected before can get in again.
 
-To lock out an assistant that still has your key, replace the key while **Enable agent access** is still on. Click the row **Replace the token**, or in older versions of Obsidian, its **Replace token** button. A box asks **Replace the agent token?**. Click **Replace token** to confirm. Folia makes a new key and copies it, and the old key stops working. You can switch access off afterwards. Then connect again each assistant you still want to use, this time with the new key. For Claude Code, the technical reference shows [how to swap in the new key](mcp.md#connecting-a-client).
+To lock out an assistant that still has your key, replace the key while **Enable AI assistant access** is still on. Click the row **Replace the access key**, or in older versions of Obsidian, its **Replace key** button. A box asks **Replace the access key?**. Click **Replace key** to confirm. Folia makes a new key and copies it, and the old key stops working. You can switch access off afterwards. Then connect again each assistant you still want to use, this time with the new key. For Claude Code, the technical reference shows [how to swap in the new key](mcp.md#connecting-a-client).
 
 The switch is saved with your vault's settings. If you copy those settings to another computer, for example with a sync service, the connection is switched on there as well. Each computer normally makes its own key, so to connect an assistant on the other computer, use that computer's key.
 
 ## Agents in columns
 
-**Experimental**, which means it is still being tried out and may change. A separate switch, off by default, lets a column start a program you choose on this computer when a card is moved into it, by you on the board or by your assistant. Editing or syncing the card's note does not start it. By default that program is the Claude Code assistant. That program can use the same files you can, and Folia hands it your access key without you doing anything. It works on Mac and Linux, and needs **Enable agent access** switched on. [Agents in columns](agents-in-columns.md) explains it, including how it gets along with the Claude Code connection you added above.
+**Experimental**, which means it is still being tried out and may change. A separate switch, off by default, lets a column start a program you choose on this computer when a card is moved into it, by you on the board or by your assistant. Editing or syncing the card's note does not start it. By default that program is the Claude Code assistant. That program can use the same files you can, and Folia hands it your access key without you doing anything. It works on Mac and Linux, and needs **Enable AI assistant access** switched on. [Agents in columns](agents-in-columns.md) explains it, including how it gets along with the Claude Code connection you added above.
 
 For the full technical detail, including other assistants, the network setting and every action the connection offers, see the [technical reference](mcp.md).

@@ -133,32 +133,32 @@ export const SETTING_COPY = {
     desc: "Offer turning the note into a board from the right-click menu inside its editor.",
   },
   mcpEnabled: {
-    name: "Enable agent access",
+    name: "Enable AI assistant access",
     desc: "Let an AI assistant read and change the boards and cards in this vault. Its changes show in a card's history the same way yours do. At the usual settings, only programs on this computer can connect. Off until you turn it on. See [how to connect your assistant](docs/ai-assistant.md).",
   },
   mcpPort: {
     name: "Server port",
-    desc: `The port the server listens on (${MCP_PORT_MIN}–${MCP_PORT_MAX}). Change it if something else on this computer already holds it. Only used while agent access is on.`,
+    desc: `The port the server listens on (${MCP_PORT_MIN}–${MCP_PORT_MAX}). Change it if something else on this computer already holds it. Only used while AI assistant access is on.`,
   },
   mcpBindAddress: {
     name: "Bind address",
-    desc: `Where agent access can be reached from. Leave it at ${MCP_DEFAULT_BIND_ADDRESS}, the default, so that only programs on this computer can connect. With any other address, another computer that can reach it and has the agent token can read and change every board in this vault${AGENT_REACH_MARK}. Only used while agent access is on. Read [the technical reference](docs/mcp.md) before you change it.`,
+    desc: `Where AI assistant access can be reached from. Leave it at ${MCP_DEFAULT_BIND_ADDRESS}, the default, so that only programs on this computer can connect. With any other address, another computer that can reach it and has the access key can read and change every board in this vault${AGENT_REACH_MARK}. Only used while AI assistant access is on. Read [the technical reference](docs/mcp.md) before you change it.`,
   },
   agentCommand: {
     name: "Command",
-    desc: "The shell command a card starts when the board, or an agent, moves it into a column whose board note gives it `agent:`. It runs in the column's `cwd`, detached from Obsidian, so it outlives it. Write placeholders such as {{card}} or {{prompt}} bare, never inside quotes: each becomes one shell word. The same context arrives as FOLIA_* variables, and the agent token only ever as FOLIA_MCP_TOKEN. The default opens a Claude Code session in a tmux window (attach with `tmux -L folia attach -t agents`) with the Folia Mod loaded: the session reaches the board without any setup, names its card on its status line, and stops once the card leaves the column. Empty it to go back to the default. Only used while agent access is on. See [the Agents in columns guide](docs/agents-in-columns.md).",
+    desc: "The shell command a card starts when the board, or an agent, moves it into a column whose board note gives it `agent:`. It runs in the column's `cwd`, detached from Obsidian, so it outlives it. Write placeholders such as {{card}} or {{prompt}} bare, never inside quotes: each becomes one shell word. The same context arrives as FOLIA_* variables, and the access key only ever as FOLIA_MCP_TOKEN. The default opens a Claude Code session in a tmux window (attach with `tmux -L folia attach -t agents`) with the Folia Mod loaded: the session reaches the board without any setup, names its card on its status line, and stops once the card leaves the column. Empty it to go back to the default. Only used while AI assistant access is on. See [the Agents in columns guide](docs/agents-in-columns.md).",
   },
   agentPrompt: {
     name: "Prompt",
-    desc: "What the agent is asked to do, handed to the command as {{prompt}} and FOLIA_PROMPT, with the same placeholders filled in word for word. The default asks it to work the card like a teammate through the board's own tools and move it where it belongs when it is done. Empty it to go back to the default. Only used while agent access is on.",
+    desc: "What the agent is asked to do, handed to the command as {{prompt}} and FOLIA_PROMPT, with the same placeholders filled in word for word. The default asks it to work the card like a teammate through the board's own tools and move it where it belongs when it is done. Empty it to go back to the default. Only used while AI assistant access is on.",
   },
   agentDelay: {
     name: "Wait before starting",
-    desc: `Seconds a card waits in an agent column, with Cancel and Now on its tile, before its agent starts (0–${AGENT_DELAY_MAX}). Moving the card out in that time is enough to stop it. Zero starts at once. Only used while agent access is on.`,
+    desc: `Seconds a card waits in an agent column, with Cancel and Now on its tile, before its agent starts (0–${AGENT_DELAY_MAX}). Moving the card out in that time is enough to stop it. Zero starts at once. Only used while AI assistant access is on.`,
   },
   experimentalAgentColumns: {
     name: "Agents in columns",
-    desc: "Start an AI agent on every card the board, or an agent, moves into a column whose board note gives it `agent:`, and show its settings under Agents in columns. Experimental: it may change or break in any release, so use it at your own risk. Off until you turn it on, and it needs agent access as well. While it is off, `agent:` in your notes is kept as it is and does nothing. See [the Agents in columns guide](docs/agents-in-columns.md).",
+    desc: "Start an AI agent on every card the board, or an agent, moves into a column whose board note gives it `agent:`, and show its settings under Agents in columns. Experimental: it may change or break in any release, so use it at your own risk. Off until you turn it on, and it needs AI assistant access switched on as well. While it is off, `agent:` in your notes is kept as it is and does nothing. See [the Agents in columns guide](docs/agents-in-columns.md).",
   },
 } as const satisfies Record<EditableSettingKey, { name: string; desc: string }>;
 
@@ -301,7 +301,8 @@ export function isGroupShown(id: SettingGroupSpec["id"], settings: KanbanSetting
  * heading plus whatever it used to be called, so a search that used to land on it still does.
  */
 
-/** What the agent-access heading used to say, kept on its rows so the old words still find them. */
+/** What the agent-access heading and its rows used to say, kept on them so the old words still find
+ *  them. */
 export const AGENT_ACCESS_ALIAS = "agent access";
 
 export const EXTRA_ALIASES: Partial<Record<EditableSettingKey, readonly string[]>> = {
@@ -315,7 +316,7 @@ export const EXTRA_ALIASES: Partial<Record<EditableSettingKey, readonly string[]
   boardSetupCommands: ["board setup", "create board", "convert to board"],
   boardSetupFileMenu: ["board setup", "create board", "convert to board", "file explorer"],
   boardSetupEditorMenu: ["board setup", "convert to board", "right-click"],
-  mcpEnabled: [AGENT_ACCESS_ALIAS, "mcp", "agent", "server"],
+  mcpEnabled: [AGENT_ACCESS_ALIAS, `enable ${AGENT_ACCESS_ALIAS}`, "mcp", "agent", "server"],
   // Taken from the defaults rather than typed out again: a release that moves either would
   // otherwise leave the search pointing at a value nothing uses.
   mcpPort: [AGENT_ACCESS_ALIAS, "mcp", "port", String(DEFAULT_SETTINGS.mcpPort)],
@@ -366,15 +367,16 @@ export const TAB_REDRAW_KEYS = ["mcpEnabled", "experimentalAgentColumns"] as con
  *  is no token to have — the switch is on and nothing is listening, which is exactly the state the
  *  user cannot see for themselves. Shared by minting and by replacing, because it is one cause. */
 export const MCP_TOKEN_UNAVAILABLE =
-  "Folia Kanban: agent access needs somewhere safe to keep its token, and this computer has no secure storage Obsidian can use. The server stays off rather than keeping the token in the clear.";
+  "Folia Kanban: AI assistant access needs somewhere safe to keep its access key, and this computer has no secure storage Obsidian can use. It stays off rather than keeping the key unprotected.";
 
-/** The row that hands the bearer token over; not a setting the user edits, so it stands apart. */
+/** The row that hands the bearer token over, which the tab calls the access key; not a setting the
+ *  user edits, so it stands apart. */
 export const MCP_TOKEN_COPY = {
-  name: "Agent token",
-  desc: "The bearer token an agent must send. Copy it into your MCP client's configuration. Treat it as a password: anything holding it can change every board in this vault. There is no token until agent access is on.",
-  button: "Copy token",
-  copied: "Token copied to the clipboard.",
-  missing: "Turn agent access on first — the token is generated then.",
+  name: "Access key",
+  desc: "The private key your AI assistant needs to get in. Copy it from here and paste it where you connect your assistant. Keep it as safe as a password: anyone who has it can read and change every board in this vault. There is no key until AI assistant access is on.",
+  button: "Copy key",
+  copied: "Access key copied to the clipboard.",
+  missing: "Turn AI assistant access on first. The access key is made then.",
 } as const;
 
 /**
@@ -384,21 +386,20 @@ export const MCP_TOKEN_COPY = {
  * way out is hand-editing the plugin's data file.
  */
 export const MCP_TOKEN_REGENERATE = {
-  name: "Replace the token",
-  desc: "Issue a new token and forget the old one. Every client configured with the old one stops being able to reach this vault until you paste the new one in. There is nothing to replace until agent access is on.",
-  button: "Replace token",
-  done: "New token generated and copied to the clipboard.",
+  name: "Replace the access key",
+  desc: "Make a new key and stop the old one from working. Every assistant connected with the old key is locked out until you give it the new one. There is nothing to replace until AI assistant access is on.",
+  button: "Replace key",
+  done: "New access key made and copied to the clipboard.",
   // Named by the row, which is the control on every version: from Obsidian 1.13 the row itself
   // copies, and before it the row carries the button.
-  replacedNotCopied: `New token generated, but it could not be copied to the clipboard. Copy it from the ${MCP_TOKEN_COPY.name} row.`,
-  replacedButDown:
-    "New token generated, but the server did not come back up on it. Check the port and bind-address settings.",
-  missing: "Turn agent access on first — the token is generated then.",
+  replacedNotCopied: `New access key made, but it could not be copied to the clipboard. Copy it from the ${MCP_TOKEN_COPY.name} row.`,
+  replacedButDown: `New access key made, but AI assistant access did not start again with it. Check the ${SETTING_COPY.mcpPort.name} and ${SETTING_COPY.mcpBindAddress.name} settings.`,
+  missing: MCP_TOKEN_COPY.missing,
   confirm: {
-    title: "Replace the agent token?",
+    title: "Replace the access key?",
     message:
-      "Every client configured with the current token stops being able to reach this vault until you paste the new one into it.",
-    cta: "Replace token",
+      "Every assistant connected with the current key is locked out of this vault until you give it the new one.",
+    cta: "Replace key",
   },
 } as const;
 
@@ -426,8 +427,8 @@ export function bindAddressConfirm(
   cta: string;
 } {
   return {
-    title: "Open agent access to the network?",
-    message: `Listening on ${address} puts agent access on that network: any machine that can reach it and holds the token can read and change every board in this vault${settings.experimentalAgentColumns ? AGENT_REACH : ""}.`,
+    title: "Open AI assistant access to the network?",
+    message: `Listening on ${address} puts AI assistant access on that network: any computer that can reach it and has the access key can read and change every board in this vault${settings.experimentalAgentColumns ? AGENT_REACH : ""}.`,
     cta: `Listen on ${address}`,
   };
 }

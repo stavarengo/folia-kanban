@@ -278,7 +278,7 @@ describe("what may schedule a launch", () => {
     h.setEndpoint(null);
     await h.move("review");
     expect(h.runs.pending(ONE)).toBeNull();
-    expect(h.notices.join()).toMatch(/agent access is off/);
+    expect(h.notices.join()).toMatch(/AI assistant access is off/);
   });
 
   it("refuses on Windows with a notice", async () => {
@@ -521,7 +521,7 @@ describe("launching", () => {
     h.fireTimers();
     await settle();
     expect(h.spawned).toHaveLength(0);
-    expect(h.notices.join()).toMatch(/agent access is off/);
+    expect(h.notices.join()).toMatch(/AI assistant access is off/);
     expect(h.runs.pending(ONE)).toBeNull();
   });
 });
