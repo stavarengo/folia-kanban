@@ -1596,8 +1596,46 @@ describe("what a connected assistant can make a board read", () => {
       app.vault.addFile(A, BOARD_A.replace("---\n", "---\npriorities:\n  - high\n"));
       await call(host, "update_card", { board: A, card, priority: "high" });
       expect(app.vault.text(card)).toBe(urgent);
+      // Nor is the title it has, a due date it has not got to lose, or the column it stands in.
+      await call(host, "update_card", { board: A, card, title: "Odd card", due: null });
+      await call(host, "move_card", { board: A, card, column: "todo" });
+      expect(app.vault.text(card)).toBe(urgent);
     },
   );
+
+  it.each(UNWRITABLE.filter(([shape]) => shape !== "lone carriage returns"))(
+    "takes a tick the line already has, and a description the card already has, on a card with %s",
+    async (_, shaped) => {
+      const { app, host } = vault();
+      const card = "Work/Cards/Odd card.md";
+      const text = shaped(
+        "---\nstatus: todo\n---\nIntro.\n\n## Subtasks\n- [x] Ship docs\n- [ ] Open\n",
+      );
+      app.vault.addFile(card, text);
+      const ticked = { board: A, card, index: 0, text: "Ship docs", done: true };
+      expect(await call(host, "set_subtask_done", ticked)).toMatchObject({ done: true });
+      const open = { board: A, card, index: 1, text: "Open", done: false };
+      expect(await call(host, "set_subtask_done", open)).toMatchObject({ done: false });
+      await call(host, "update_card", { board: A, card, description: "Intro." });
+      expect(app.vault.text(card)).toBe(text);
+      // The other state is a change, and is refused like any other.
+      await expect(call(host, "set_subtask_done", { ...open, done: true })).rejects.toThrow(
+        /Odd card\.md was left as it was/,
+      );
+      expect(app.vault.text(card)).toBe(text);
+    },
+  );
+
+  it("refuses a repeated tick that still has a claim to move on a card that cannot be written", async () => {
+    const { app, host } = vault();
+    const card = "Work/Cards/Odd card.md";
+    const text = "\uFEFF---\nstatus: todo\n---\n## Subtasks\n- [x] Ship docs [status:: todo]\n";
+    app.vault.addFile(card, text);
+    await expect(
+      call(host, "set_subtask_done", { board: A, card, index: 0, text: "Ship docs", done: true }),
+    ).rejects.toThrow(/Odd card\.md was left as it was/);
+    expect(app.vault.text(card)).toBe(text);
+  });
 
   it("refuses a move whose parent's checklist cannot be ticked, before the card moves", async () => {
     const { app, host } = vault();

@@ -67,6 +67,10 @@ const tickedText = (text: string, links: readonly string[], done: boolean): stri
  * Ask every note the move is about to write whether it can be written, before the first of them
  * is: the moved note, and each parent whose checklist would change. A parent that has gone
  * missing is passed over here, as `tickParents` passes it over. Writes nothing.
+ *
+ * A claim kept in step with its box (`syncClaim`) is not asked about. It is written only when the
+ * rule moves it, on the note whose box was just set, and nothing in another note is written before
+ * it: its own write refuses a note that cannot be written, and one that needs no write passes.
  */
 export async function checkMove(
   app: App,
@@ -76,8 +80,7 @@ export async function checkMove(
   const writesMoved =
     mutation.setFrontmatter !== undefined ||
     (mutation.unsetFrontmatter ?? []).length > 0 ||
-    mutation.setSubtaskStatus !== undefined ||
-    mutation.syncClaim !== undefined;
+    mutation.setSubtaskStatus !== undefined;
   if (writesMoved) await writer.checkWritable(mutation.path);
   for (const { path, links, done } of mutation.parentLines ?? []) {
     if (app.vault.getFileByPath(path) === null) continue;
