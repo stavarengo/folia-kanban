@@ -1777,6 +1777,80 @@ describe("what a connected assistant can make a board read", () => {
     expect(app.vault.text("Work/Headed/Linking.md")).toBe(linkingText);
   });
 
+  // On a board that reads titles from headings, the description a call brings decides whether
+  // the note still has the heading its title is read from, and so whether the title sent with it
+  // rewrites a heading or renames the file. The retitle is worked out on the card as that
+  // description leaves it, before anything is written.
+  describe("a title sent with a description to a board that reads titles from headings", () => {
+    const board = "Work/Headed board.md";
+    const card = "Work/Headed/Draft.md";
+    const linking = "Work/Headed/Checklist.md";
+    const HEADED = "# Launch\n\nOriginal copy.\n";
+    const LINKING = "\uFEFF---\ntitle: See [[Draft]]\n---\nChecklist.\n";
+
+    function headed(text: string, files: Record<string, string> = {}) {
+      const { app, host } = vault();
+      app.vault.addFile(
+        board,
+        "---\nfolia-board: true\ncard-folder: Work/Headed\ncard-title: heading\ncolumns: [todo, done]\n---\n",
+      );
+      app.vault.addFile(card, text);
+      for (const [path, body] of Object.entries(files)) app.vault.addFile(path, body);
+      const update = (path: string, fields: Record<string, unknown>) =>
+        call(host, "update_card", { board, card: path, ...fields });
+      return { app, update };
+    }
+
+    it("writes nothing when the description takes the heading away and the rename cannot follow into a linking card", async () => {
+      const { app, update } = headed(HEADED, { [linking]: LINKING });
+      // The title the heading held is no longer the card's once the heading is gone.
+      await expect(update(card, { title: "Launch", description: "Revised copy." })).rejects.toThrow(
+        /Checklist\.md was left as it was/,
+      );
+      expect(app.vault.text(card)).toBe(HEADED);
+      expect(app.vault.text(linking)).toBe(LINKING);
+      expect(app.vault.getFileByPath("Work/Headed/Launch.md")).toBeNull();
+    });
+
+    it("rewrites the heading the description keeps, whatever the cards that link to the card", async () => {
+      const { app, update } = headed(HEADED, { [linking]: LINKING });
+      await expect(
+        update(card, { title: "Release", description: "# Launch\n\nRevised copy." }),
+      ).resolves.toEqual({ path: card });
+      expect(app.vault.text(card)).toBe("# Release\n\nRevised copy.\n");
+      expect(app.vault.text(linking)).toBe(LINKING);
+    });
+
+    it("names the file after a title no heading could hold, once the description has taken the heading away", async () => {
+      const { app, update } = headed(HEADED);
+      const renamed = "Work/Headed/Release.md";
+      await expect(
+        update(card, { title: "Release ##", description: "Revised copy." }),
+      ).resolves.toEqual({
+        path: renamed,
+      });
+      expect(app.vault.text(renamed)).toBe('---\ntitle: "Release ##"\n---\nRevised copy.\n');
+      expect(app.vault.getFileByPath(card)).toBeNull();
+    });
+
+    it("writes nothing when the description brings a heading that cannot hold the title", async () => {
+      const { app, update } = headed("Original copy.\n");
+      await expect(
+        update(card, { title: "Release ##", description: "# Launch\n\nRevised copy." }),
+      ).rejects.toThrow(/a heading cannot hold "Release ##"/);
+      expect(app.vault.text(card)).toBe("Original copy.\n");
+    });
+
+    it("writes nothing when the description takes the heading away and the folder has no room for the file's new name", async () => {
+      const deep = `Work/Headed/${"d".repeat(220)}/Brief.md`;
+      const { app, update } = headed(HEADED, { [deep]: HEADED });
+      await expect(
+        update(deep, { title: "Release", description: "Revised copy." }),
+      ).rejects.toThrow(/too long a path/);
+      expect(app.vault.text(deep)).toBe(HEADED);
+    });
+  });
+
   it("teaches the board no priority when the card it came with cannot be made", async () => {
     const { app, host } = vault();
     const board = "Work/Deep board.md";

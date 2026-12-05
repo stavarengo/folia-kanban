@@ -116,14 +116,9 @@ function refuseArrayForScalarKey(key: string, value: unknown): void {
  * title. One that got part of the way is told how to finish it: the title may already be stored,
  * and a call that only names it again would find nothing to change.
  */
-async function retitle(
-  repo: CardRepository,
-  path: string,
-  title: string,
-  { retry, othersWritten }: { retry: boolean; othersWritten: boolean },
-): Promise<string> {
+async function retitle(write: () => Promise<string>, othersWritten: boolean): Promise<string> {
   try {
-    return await repo.renameCard(path, title, { retry });
+    return await write();
   } catch (e) {
     const why = (e instanceof Error ? e.message : String(e)).replace(/\.$/, "");
     const partly = e instanceof PartlyWritten;
@@ -318,23 +313,24 @@ const updateCard = tool({
     if (args.description !== undefined) refuseUnsafeDescription(args.description);
     // The other notes this call writes are asked before anything is written: the board's note,
     // when it learns a new priority, and every note a retitle writes. The card is written first,
-    // so whatever refuses the call refuses it with nothing written.
+    // so whatever refuses the call refuses it with nothing written. The retitle is worked out here
+    // once, on the card as this call's description leaves it, and that same retitle is written.
     const priority = args.priority?.trim();
     if (priority) await repo.checkBoardNote({ priorities: [priority] });
-    if (args.title !== undefined)
-      await repo.checkRename(path, args.title, {
-        retry: args.retryTitle === true,
-        withDescription: args.description !== undefined,
-      });
+    const { title, retryTitle, description, board: _board, card: _card, ...others } = args;
+    const renamed =
+      title === undefined
+        ? null
+        : await repo.prepareRename(path, title, {
+            retry: retryTitle === true,
+            ...(description === undefined ? {} : { description }),
+          });
     await writeCardFields(repo, path, args);
     // Last, so a failed field write leaves the card where the caller last saw it, under the name
     // they addressed it by, rather than renamed with half the change applied.
-    if (args.title === undefined) return { path };
-    const { title, retryTitle, board: _board, card: _card, ...others } = args;
-    const othersWritten = Object.keys(others).length > 0;
-    return {
-      path: await retitle(repo, path, title, { retry: retryTitle === true, othersWritten }),
-    };
+    if (renamed === null) return { path };
+    const othersWritten = description !== undefined || Object.keys(others).length > 0;
+    return { path: await retitle(renamed, othersWritten) };
   },
 });
 

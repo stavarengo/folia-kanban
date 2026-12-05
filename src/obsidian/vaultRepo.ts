@@ -68,7 +68,7 @@ import {
   subtaskRemovedLine,
 } from "../model/history";
 import { normalizeTitle } from "../model/cardTitle";
-import { PartlyWritten, type CardRepository } from "../model/repo";
+import { PartlyWritten, type CardRepository, type RenameOptions } from "../model/repo";
 import type { FileOp } from "../model/pathOps";
 import { parseFrontmatter, sameValue } from "./frontmatter";
 import {
@@ -87,8 +87,6 @@ import { collectPropertyNames } from "./propertyNames";
 import { watchFileOps, watchVault } from "./vaultEvents";
 import { applyMove, checkMove } from "./applyMove";
 import { StatusReporter, type RepositoryOptions } from "./repositoryOptions";
-
-type RenameCheck = { retry?: boolean; withDescription?: boolean };
 
 export class VaultRepository implements CardRepository {
   private writer: NoteWriter;
@@ -433,20 +431,21 @@ export class VaultRepository implements CardRepository {
     return this.titled(async () => (await this.retitle(path, newTitle, options))());
   }
 
-  async checkRename(path: string, newTitle: string, options: RenameCheck = {}) {
-    await this.titled(() => this.retitle(path, newTitle, options));
+  async prepareRename(path: string, newTitle: string, options: RenameOptions = {}) {
+    const write = await this.titled(() => this.retitle(path, newTitle, options));
+    return () => this.titled(write);
   }
 
   /** The retitle of `path`, worked out and asked of every note it writes, ready to write. */
-  private async retitle(path: string, newTitle: string, options: RenameCheck) {
+  private async retitle(path: string, newTitle: string, { retry, description }: RenameOptions) {
     const title = normalizeTitle(newTitle);
     // A blank title is a no-op, per the CardRepository contract.
     if (!title) return () => Promise.resolve(path);
     const config = await this.readConfig();
     return prepareRetitle({ app: this.app, writer: this.writer }, this.file(path), title, {
       titleMode: config.titleMode,
-      retry: options.retry === true,
-      withDescription: options.withDescription === true,
+      retry: retry === true,
+      description,
       // A card that cannot be read holds no title to rewrite, and is no reason this retitle fails.
       cards: async () => {
         const folder = this.app.vault.getFolderByPath(config.cardFolder);

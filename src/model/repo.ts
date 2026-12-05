@@ -207,6 +207,15 @@ export interface ProgressBarControl extends HostControl {
 export class PartlyWritten extends Error {}
 
 /**
+ * What a retitle is told beyond the card and its title. `retry` is {@link CardRepository.renameCard}'s.
+ * `description` is the one the same change writes before the retitle.
+ */
+export interface RenameOptions {
+  retry?: boolean;
+  description?: string;
+}
+
+/**
  * Every write below leaves a note byte for byte as it was, history included, when what it would
  * store is what the note already holds. A history line records a change, so no change, no line.
  */
@@ -334,16 +343,17 @@ export interface CardRepository {
   /** Refuse what {@link applyMove} would refuse over a note it cannot write. */
   checkMove(mutation: CardMutation): Promise<void>;
   /**
-   * Refuse what {@link renameCard} would refuse before it writes, a note it cannot write included.
-   * `withDescription` says the same change replaces the card's description first, which on a board
-   * reading titles from headings can take the heading away and leave the retitle a rename: the
-   * cards whose titles link to the card are then asked as well.
+   * Work out {@link renameCard} and refuse what it would refuse before it writes, a note it cannot
+   * write included. Answers with the retitle, to be written once the rest of the change is.
+   * `description` is the one that change writes first: the card is judged as it will read with it,
+   * since on a board reading titles from headings it decides whether the retitle rewrites a heading
+   * or renames the file.
    */
-  checkRename(
+  prepareRename(
     path: string,
     newTitle: string,
-    options?: { retry?: boolean; withDescription?: boolean },
-  ): Promise<void>;
+    options?: RenameOptions,
+  ): Promise<() => Promise<string>>;
   /**
    * Refuse a board's note that {@link rememberPriorities} or {@link setColumns} would write and
    * cannot. A change that would leave the note as it is is not refused.

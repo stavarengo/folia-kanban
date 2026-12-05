@@ -11,6 +11,7 @@ import {
   sameTitle,
   type HeadingRetitle,
 } from "../model/cardTitle";
+import { setDescription } from "../model/card";
 import { retargetTitleLinks } from "../model/titleMarkdown";
 import { dateOnly } from "../model/dates";
 import { baseName } from "../model/pathOps";
@@ -172,12 +173,14 @@ function headingRefusal(outcome: Exclude<HeadingRetitle, { text: string }>, titl
 
 /**
  * Write `title` over the heading the title `was` is read from, or refuse and write nothing. With
- * `check`, only refuse: the heading is judged and the note asked, and nothing is written.
+ * `checkedAfter`, only refuse: the heading is judged on the note as that edit leaves it and the
+ * note asked, and nothing is written.
  */
 async function retitleInHeading(
   { app, writer }: CardFiles,
   path: string,
-  { was, title, check }: { was: string; title: string; check: boolean },
+  { was, title }: { was: string; title: string },
+  checkedAfter?: (text: string) => string,
 ): Promise<void> {
   // The heading is judged inside the write, on the text the write is made on: a heading another
   // writer changed or removed since the title was read is refused there, not written over.
@@ -186,12 +189,16 @@ async function retitleInHeading(
     seen.outcome = retitleHeading(text, was, title);
     return "text" in seen.outcome ? seen.outcome.text : text;
   };
-  await (check ? writer.checkBody(path, edit) : writer.editBody(path, edit)).catch((e: unknown) => {
+  await (
+    checkedAfter
+      ? writer.checkBody(path, (text) => edit(checkedAfter(text)))
+      : writer.editBody(path, edit)
+  ).catch((e: unknown) => {
     throw unwritten(app, e);
   });
   if (seen.outcome === null || "text" in seen.outcome) return;
   // Nothing was written, so a change arriving now is somebody else's and must reload the board.
-  if (!check) writer.forgetWrite(path);
+  if (!checkedAfter) writer.forgetWrite(path);
   throw new Error(headingRefusal(seen.outcome, title));
 }
 
@@ -336,8 +343,8 @@ export interface RetitleOptions {
   retry: boolean;
   /** The board's cards, whose titles may link to the one being renamed. */
   cards: () => Promise<readonly CardNote[]>;
-  /** See `CardRepository.checkRename`: a description is written first, so ask the linking cards. */
-  withDescription?: boolean;
+  /** See `CardRepository.prepareRename`: the description that is written before the retitle. */
+  description: string | undefined;
 }
 
 /** The vault path of the folder a note sits in; `""` for the vault's own folder. */
@@ -403,6 +410,10 @@ async function prepareRename(
  * every note that writes before writing any: whatever refuses the retitle refuses it here, with
  * nothing written. The retitle answers with the card's path afterwards, and writes nothing when
  * that is the title it has, unless this is a retry.
+ *
+ * The card is judged as it reads once `options.description` is written. A description decides
+ * whether the note still has the heading its title is read from, and so whether the retitle
+ * rewrites a heading or renames the file.
  */
 export async function prepareRetitle(
   files: CardFiles,
@@ -410,7 +421,13 @@ export async function prepareRetitle(
   title: string,
   options: RetitleOptions,
 ): Promise<Retitle> {
-  const text = await files.app.vault.cachedRead(file);
+  const { description } = options;
+  const first =
+    description === undefined ? undefined : (t: string) => setDescription(t, description);
+  const text =
+    first === undefined
+      ? await files.app.vault.cachedRead(file)
+      : await files.writer.checkBody(file.path, first);
   const { title: current, source } = resolveTitle(
     file.basename,
     parseFrontmatter(text),
@@ -422,12 +439,9 @@ export async function prepareRetitle(
   if (sameTitle(title, current) && !retried) return () => Promise.resolve(file.path);
   if (source === "heading") {
     const heading = { was: current, title };
-    await retitleInHeading(files, file.path, { ...heading, check: true });
-    if (options.withDescription)
-      for (const card of titleLinksTo(files.app, file, await options.cards()).keys())
-        await files.writer.checkWritable(card.path);
+    await retitleInHeading(files, file.path, heading, first ?? ((unchanged) => unchanged));
     return async () => {
-      await retitleInHeading(files, file.path, { ...heading, check: false });
+      await retitleInHeading(files, file.path, heading);
       return file.path;
     };
   }

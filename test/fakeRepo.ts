@@ -417,8 +417,9 @@ export class FakeRepo implements CardRepository {
 
   async checkMove(): Promise<void> {}
 
-  async checkRename(path: string): Promise<void> {
+  async prepareRename(path: string, newTitle: string, options: { retry?: boolean } = {}) {
     this.entry(path);
+    return () => this.renameCard(path, newTitle, options);
   }
 
   async checkBoardNote(): Promise<void> {}

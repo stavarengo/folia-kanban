@@ -190,10 +190,14 @@ export class NoteWriter {
     };
   }
 
-  /** Refuse what `editBody(path, fn)` would refuse, on the note as it is now, and write nothing. */
-  async checkBody(path: string, fn: (text: string) => string): Promise<void> {
-    const { refused } = this.held(path, await this.onDisk(this.file(path)), fn);
+  /**
+   * Refuse what `editBody(path, fn)` would refuse, on the note as it is now, and write nothing.
+   * Answers with the text that edit would leave.
+   */
+  async checkBody(path: string, fn: (text: string) => string): Promise<string> {
+    const { text, refused } = this.held(path, await this.onDisk(this.file(path)), fn);
     if (refused !== undefined) throw new Error(refused);
+    return text;
   }
 
   /**
