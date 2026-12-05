@@ -513,7 +513,7 @@ describe("the agent-access token rows", () => {
     expect(typeof onDisabled === "function" ? onDisabled() : false).toBe(false);
   });
 
-  // From Obsidian 1.13 there is no "Copy token" button, only the row; before it, the button sits on
+  // From Obsidian 1.13 there is no "Copy key" button, only the row; before it, the button sits on
   // that row. Naming the row is right on both, naming the button is right on neither of them alone.
   it("sends a replaced token that missed the clipboard to the row that copies it", () => {
     expect(MCP_TOKEN_REGENERATE.replacedNotCopied).toContain(`${MCP_TOKEN_COPY.name} row`);
