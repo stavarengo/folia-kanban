@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.8.2](https://github.com/stavarengo/folia-kanban/compare/0.8.1...0.8.2) (2026-12-05)
+
+### Features
+
+* link the guides a setting points at ([558df88](https://github.com/stavarengo/folia-kanban/commit/558df88421613a20af778a1c16f3cd134d2aec0c))
+
+### Bug Fixes
+
+* describe empty subtasks in move history ([73b8c81](https://github.com/stavarengo/folia-kanban/commit/73b8c8125444a4236502d5f0df13e5827bc6953e))
+* name the access key and the switch as the guide does ([a19e817](https://github.com/stavarengo/folia-kanban/commit/a19e817f962f09b503937a2e900d678a7fc4cfcc))
+* reject impossible due dates in card tools ([5123d2b](https://github.com/stavarengo/folia-kanban/commit/5123d2be5a5624d5416852866e473d1bd600ca25))
+
+### Refactoring
+
+* read the settings headings a notice names from the layout ([352912e](https://github.com/stavarengo/folia-kanban/commit/352912e9dd0ae491ab54848ec0f18dc10a710a14))
+
+### Documentation
+
+* clarify card titles and board messages ([3eec42c](https://github.com/stavarengo/folia-kanban/commit/3eec42caca3e5d02218efc4898e166180bb034ec))
+* clarify what a same-column move writes ([c1c7ab6](https://github.com/stavarengo/folia-kanban/commit/c1c7ab6b7cd305feeeacbe736981d1509ed12af2))
+* explain link updates outside the board ([a42bd3c](https://github.com/stavarengo/folia-kanban/commit/a42bd3cde3427fc59ebe77e713b53fb4435692dc))
+* match the guide's diagram description to the README's ([0d20d95](https://github.com/stavarengo/folia-kanban/commit/0d20d95782e512aa1c919ce33febb1297fd1f95f))
+* name the card folder a guided board can get ([b5b7a82](https://github.com/stavarengo/folia-kanban/commit/b5b7a82d6c550eebac2ac1dd5f14be3d1b4fbe29))
+* say access key in the settings table's Access key row ([b7894b4](https://github.com/stavarengo/folia-kanban/commit/b7894b44f9d4e02f4134caeb5d8870ef0167bf59))
+
+### Tests
+
+* name the copy button by its current label ([b328ada](https://github.com/stavarengo/folia-kanban/commit/b328ada8bf3364e700c5ff4064c4da175f8b8f70))
+
+### Build & Tooling
+
+* install dependencies once, then run pre-commit checks in parallel ([b0a57cf](https://github.com/stavarengo/folia-kanban/commit/b0a57cffdd63c58f990a2963ce5fc8bceb144b36))
+* serialize pre-commit checks ([6235732](https://github.com/stavarengo/folia-kanban/commit/62357328c7333fcc2b199e516fd429540bdcc397))
+
 ## [0.8.1](https://github.com/stavarengo/folia-kanban/compare/0.8.0...0.8.1) (2026-12-05)
 
 ### Bug Fixes
