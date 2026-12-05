@@ -2,7 +2,7 @@ import type { App, TFile } from "obsidian";
 import type { LineDrift, LineRef, RelationType, SubtaskRef } from "../model/types";
 import { staleLine } from "../model/repo";
 import { commentDrift, subtaskDrift } from "../model/card";
-import { bodyWritten, propertyWriteReachesBody } from "../model/noteProperties";
+import { bodyWritten, disagreements, unwritableMessage } from "../model/noteProperties";
 import { DataCorruptionError } from "../model/schemas";
 import { parseFrontmatter, sameValue } from "./frontmatter";
 
@@ -10,6 +10,17 @@ import { parseFrontmatter, sameValue } from "./frontmatter";
 export interface FrontmatterWrite {
   changed: string[];
   before: Record<string, unknown>;
+}
+
+/** What a write would leave of a note: its text, and why nothing is written when nothing is. */
+interface Held {
+  text: string;
+  refused?: string;
+}
+
+/** The keys of `patch` whose value `fm` does not already hold; every one of them when it cannot be read. */
+function differing(fm: Record<string, unknown> | null, patch: Record<string, unknown>): string[] {
+  return Object.keys(patch).filter((k) => fm === null || !(k in fm) || !sameValue(fm[k], patch[k]));
 }
 
 /** How long a vault event on a path this writer just wrote is taken for the echo of that write. */
@@ -80,14 +91,12 @@ export class NoteWriter {
    * block it was made on; when no key would change, the note is not touched.
    */
   async writeFrontmatter(path: string, patch: Record<string, unknown>): Promise<FrontmatterWrite> {
-    const differing = (fm: Record<string, unknown> | null): string[] =>
-      Object.keys(patch).filter((k) => fm === null || !(k in fm) || !sameValue(fm[k], patch[k]));
     const seen = await this.currentFrontmatter(path);
-    if (differing(seen).length === 0) return { changed: [], before: seen ?? {} };
+    if (differing(seen, patch).length === 0) return { changed: [], before: seen ?? {} };
     const result: FrontmatterWrite = { changed: [], before: {} };
     await this.processFrontMatter(path, (fm) => {
       result.before = { ...fm };
-      result.changed = differing(fm);
+      result.changed = differing(fm, patch);
       for (const [k, v] of Object.entries(patch)) fm[k] = v;
     });
     return result;
@@ -140,58 +149,103 @@ export class NoteWriter {
   }
 
   /**
+   * The note's text as a write is handed it. Asked through `process` with nothing changed, which
+   * writes nothing (measured on Obsidian 1.12.7 and 1.15.1): a read has already dropped a
+   * byte-order mark that `process` and `processFrontMatter` still find there.
+   */
+  private async onDisk(file: TFile): Promise<string> {
+    let text = "";
+    await this.app.vault.process(file, (t) => (text = t));
+    return text;
+  }
+
+  /**
+   * Refuse a note Obsidian's reader, Obsidian's property writer and Folia's parser read differently
+   * (`disagreements`), with what a person does to it so that it can be written. A call that writes
+   * more than one note asks this of each before it touches any. `patch` is the properties about
+   * to be set, when that is all the write is.
+   */
+  async checkWritable(path: string, patch?: Record<string, unknown>): Promise<void> {
+    // Properties the note already holds are not written, so they are nothing to refuse.
+    if (patch && differing(await this.currentFrontmatter(path), patch).length === 0) return;
+    const found = disagreements(await this.onDisk(this.file(path)));
+    if (found.length > 0) throw new Error(unwritableMessage(path, found));
+  }
+
+  /**
+   * What `fn` would make of `text`, held to the rules every write is: the text to write, or why
+   * nothing is written. A note the readings disagree on is refused when `fn` would change it, and
+   * also when it would not if `whole` says the caller goes on to write the note another way.
+   */
+  private held(path: string, text: string, fn: (text: string) => string, whole = false): Held {
+    const made = fn(text);
+    const found = disagreements(text);
+    if (found.length > 0)
+      return made === text && !whole ? { text } : { text, refused: unwritableMessage(path, found) };
+    const next = bodyWritten(text, made);
+    if (next !== null) return { text: next };
+    return {
+      text,
+      refused: `${path} was left as it was: the change would have altered the note's properties, or left text in it that Obsidian and Folia read differently, such as a carriage return on its own.`,
+    };
+  }
+
+  /** Refuse what `editBody(path, fn)` would refuse, on the note as it is now, and write nothing. */
+  async checkBody(path: string, fn: (text: string) => string): Promise<void> {
+    const { refused } = this.held(path, await this.onDisk(this.file(path)), fn);
+    if (refused !== undefined) throw new Error(refused);
+  }
+
+  /**
    * Rewrite a note's text through `fn`. Returns whether it changed; when `fn` would hand the text
-   * back as it is, nothing is written. `fn` is run once on a fresh read to decide that, and again
-   * inside `process`, on the text the write is actually made on — so it must be a pure function of
-   * the text it is given.
+   * back as it is, nothing is written. `fn` is run once on the note as it is to decide that, and
+   * again inside `process`, on the text the write is actually made on, so it must be a pure
+   * function of the text it is given.
    *
    * Whatever `fn` makes of the text is held to `bodyWritten`: the note's properties stay as they
-   * were, in both of the readings Obsidian makes of them, and the body is set where it cannot become
-   * properties. A write that would change them is not made, and refused once `process` returns.
+   * were and the body is set where it cannot become properties. A note the readings disagree on
+   * is not written at all; an edit that finds nothing to change on one passes. Either refusal
+   * leaves the note as it was, and is raised once `process` returns.
    */
-  async editBody(path: string, fn: (text: string) => string): Promise<boolean> {
+  editBody(path: string, fn: (text: string) => string): Promise<boolean> {
+    return this.rewrite(path, fn, false);
+  }
+
+  private async rewrite(
+    path: string,
+    fn: (text: string) => string,
+    whole: boolean,
+  ): Promise<boolean> {
     const file = this.file(path);
-    let refused = false;
-    const write = (text: string): string => {
-      const next = bodyWritten(text, fn(text));
-      refused = next === null;
-      return next ?? text;
-    };
-    const now = await this.app.vault.read(file);
+    const now = await this.onDisk(file);
+    let outcome = this.held(path, now, fn, whole);
     let changed = false;
-    if (write(now) !== now) {
+    if (outcome.refused === undefined && outcome.text !== now) {
       this.markWrite(path);
       await this.app.vault.process(file, (t) => {
-        const next = write(t);
-        changed = next !== t;
-        return next;
+        outcome = this.held(path, t, fn, whole);
+        changed = outcome.text !== t;
+        return outcome.text;
       });
     }
-    if (!refused) return changed;
+    if (outcome.refused === undefined) return changed;
     this.forgetWrite(path);
-    throw new Error(
-      `${path} was left as it was: writing that text would also have changed the note's properties. That happens when the line that closes them starts with \`---\` but is not exactly \`---\`; make it exactly \`---\` and try again.`,
-    );
+    throw new Error(outcome.refused);
   }
 
   /**
    * Write a note's properties through Obsidian's `processFrontMatter`, the one way the plugin
-   * writes them. Before it runs, the body is set where a body write sets it (`editBody`), so taking
-   * the last property away leaves text, never a block of properties nobody wrote as such. A note
-   * whose properties Obsidian would rewrite as running on past the line that ends them on screen
-   * is refused: the text in between would come back as properties.
+   * writes them. First the note is refused if the readings disagree on it, on the text Obsidian's
+   * writer is about to be handed: there it would put a second block above the properties the note
+   * shows. In the same pass the body is set where a body write sets it, so taking the last
+   * property away leaves text, never a block of properties nobody wrote as such.
    */
   async processFrontMatter(
     path: string,
     fn: (frontmatter: Record<string, unknown>) => void,
   ): Promise<void> {
     const file = this.file(path);
-    if (propertyWriteReachesBody(await this.app.vault.read(file))) {
-      throw new Error(
-        `${path} was left as it was: Obsidian would have written its properties as running on past the line that closes them, which starts with \`---\` but is not exactly \`---\`, and the text in between would have become properties. Make that line exactly \`---\` and try again.`,
-      );
-    }
-    await this.editBody(path, (text) => text);
+    await this.rewrite(path, (text) => text, true);
     this.markWrite(path);
     await this.app.fileManager.processFrontMatter(file, fn);
   }

@@ -1,14 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   bodyWritten,
+  disagreements,
   joinBody,
-  propertyWriteReachesBody,
   splitFrontmatter,
+  unwritableMessage,
 } from "../src/model/noteProperties";
-import { decoded, obsidianReader } from "./obsidianFake";
+import { FakeApp, TFile, decoded, obsidianReader } from "./obsidianFake";
 
 // Whether Obsidian, reading `text` as a whole note from disk, finds properties at its top.
 const readsAsProperties = (text: string) => obsidianReader(decoded(text)) !== null;
+
+/** What Obsidian's property writer leaves of `text` when it sets one key, as the fake has it. */
+async function afterPropertyWrite(text: string): Promise<string> {
+  const app = new FakeApp();
+  const file = app.vault.addFile("Note.md", text);
+  await app.fileManager.processFrontMatter(file as TFile, (fm) => void (fm["added"] = 1));
+  return app.vault.text("Note.md") ?? "";
+}
 
 let seed = 2026;
 const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -30,12 +39,12 @@ describe("a note's body never becomes its properties", () => {
       const body = randomText(random() < 0.5);
       const note = joinBody(fmText, body);
       const after = splitFrontmatter(note);
+      const rest = fmText === "" ? note : note.slice(after.fmText.length);
       const shown = JSON.stringify({ fmText, body, note });
       expect(note.startsWith(fmText), shown).toBe(true);
       expect(note.endsWith(body), shown).toBe(true);
-      if (fmText === "") expect(readsAsProperties(note), shown).toBe(false);
-      else expect(readsAsProperties(note.slice(after.fmText.length)), shown).toBe(false);
-      expect(bodyWritten(note, note), shown).toBe(note);
+      expect(readsAsProperties(rest), shown).toBe(false);
+      expect(joinBody(fmText, note.slice(fmText.length)), shown).toBe(note);
     }
   });
 
@@ -46,25 +55,95 @@ describe("a note's body never becomes its properties", () => {
     }
   });
 
-  it("refuses a body write that would change the properties as either reading takes them", () => {
+  it("refuses a body write that would change the properties", () => {
     const note = "---\nstatus: todo\n---\nBody.\n";
     expect(bodyWritten(note, "---\nstatus: done\n---\nBody.\n")).toBeNull();
     expect(bodyWritten(note, "Body.\n")).toBeNull();
-    // The reader ends this block at `---x`; `processFrontMatter` would end it at the `---` written
-    // into the text below, and take the lines between for properties.
-    const odd = "---\nstatus: todo\n---x\nBody.\n";
-    expect(bodyWritten(odd, "---\nstatus: todo\n---x\nfolia-board: true\n---\n")).toBeNull();
-    expect(bodyWritten(odd, "---\nstatus: todo\n---x\nOther words.\n")).toBe(
-      "---\nstatus: todo\n---x\nOther words.\n",
+    expect(bodyWritten(note, "---\nstatus: todo\n---\nOther words.\n")).toBe(
+      "---\nstatus: todo\n---\nOther words.\n",
     );
   });
 
+  it("refuses a body write that would leave a note the readings disagree on", () => {
+    const note = "---\nstatus: todo\n---\nBody.\n";
+    expect(bodyWritten(note, "---\nstatus: todo\n---\nOne\rTwo\n")).toBeNull();
+    expect(bodyWritten("Body.\n", "\uFEFFBody.\n")).toBeNull();
+  });
+});
+
+describe("the notes Obsidian's reader, its property writer and Folia's parser disagree on", () => {
   it.each([
-    ["an ordinary block", "---\na: 1\n---\nBody\n---\n", false],
-    ["a block closed by a line that only starts with ---", "---\na: 1\n---x: 1\nb: 2\n---\n", true],
-    ["a block Obsidian's writer does not see at all", "\uFEFF---\na: 1\n---x\nb: 2\n---\n", false],
-    ["no block", "Body\n---\n", false],
-  ])("tells a property write on %s whether it would reach the text", (_, note, reaches) => {
-    expect(propertyWriteReachesBody(note)).toBe(reaches);
+    ["an ordinary note", "---\na: 1\n---\nBody.\n"],
+    ["a Windows note", "---\r\na: 1\r\n---\r\nBody.\r\n"],
+    ["a note of mixed line endings", "---\r\na: 1\n---\r\nBody.\n"],
+    ["a note with no properties", "Body.\n---\nMore.\n"],
+    ["an empty note", ""],
+    ["an empty block", "---\n---\nBody.\n"],
+    ["a block that ends the file", "---\na: 1\n---"],
+    ["an opening line nothing closes", "---\na: 1\nBody.\n"],
+    ["an opening line with a space after it", "--- \na: 1\n---\nBody.\n"],
+  ])("finds none in %s", (_, note) => {
+    expect(disagreements(note)).toEqual([]);
+  });
+
+  it.each([
+    ["a byte-order mark before the properties", "\uFEFF---\na: 1\n---\nBody.\n", ["mark"]],
+    ["a byte-order mark before plain text", "\uFEFFBody.\n", ["mark"]],
+    ["three byte-order marks", "\uFEFF\uFEFF\uFEFF---\na: 1\n---\n", ["mark"]],
+    ["lone carriage returns throughout", "---\ra: 1\r---\rBody.\r", ["line-endings"]],
+    ["a lone carriage return in the body", "---\na: 1\n---\nOne\rTwo\n", ["line-endings"]],
+    ["a space after the closing line", "---\na: 1\n--- \nBody.\n", ["closing-line"]],
+    ["a tab after the closing line", "---\na: 1\n---\t\nBody.\n", ["closing-line"]],
+    ["a fourth dash on the closing line", "---\na: 1\n----\nBody.\n", ["closing-line"]],
+    ["a closing line that runs on", "---\na: 1\n---x: 1\nb: 2\n---\n", ["closing-line"]],
+    ["a Windows note with a space after it", "---\r\na: 1\r\n--- \r\nBody.\r\n", ["closing-line"]],
+    [
+      "a mark and a space after the closing line",
+      "\uFEFF---\na: 1\n--- \n",
+      ["mark", "closing-line"],
+    ],
+  ] as const)("names %s", (_, note, found) => {
+    expect(disagreements(note)).toEqual(found);
+  });
+
+  // The reason the rule exists, checked against the fake of Obsidian's own property writer: on a
+  // note with none of the three, a property write leaves every property the note showed in place.
+  it("agrees with what a property write does, on 20,000 random notes", async () => {
+    for (let i = 0; i < 20_000; i++) {
+      const note = randomText(random() < 0.8);
+      if (disagreements(note).length > 0) continue;
+      const before = obsidianReader(decoded(note))?.yaml ?? "";
+      let written: string;
+      try {
+        written = await afterPropertyWrite(note);
+      } catch {
+        continue; // YAML neither Obsidian nor the fake can parse is not written at all.
+      }
+      const after = obsidianReader(decoded(written))?.yaml ?? "";
+      const shown = JSON.stringify({ note, written });
+      for (const line of before.split("\n").filter((l) => /^[a-z-]+: /.test(l)))
+        expect(after.split("\n"), shown).toContain(line);
+      expect(after, shown).toContain("added: 1");
+    }
+  });
+
+  it.each([
+    ["\uFEFF---\na: 1\n---\nBody.\n"],
+    ["---\ra: 1\r---\rBody.\r"],
+    ["---\na: 1\n--- \nBody.\n"],
+  ])("is what keeps a property write from burying the properties of %j", async (note) => {
+    expect(disagreements(note)).not.toEqual([]);
+    const written = await afterPropertyWrite(note);
+    expect(obsidianReader(decoded(written))?.yaml).toBe("added: 1");
+  });
+
+  it("says what to do about each in words for someone in the normal editing view", () => {
+    const message = unwritableMessage("Cards/Plan.md", ["closing-line", "mark", "line-endings"]);
+    expect(message).toMatch(/^Cards\/Plan\.md was left as it was/);
+    expect(message).toMatch(/Source mode/);
+    expect(message).toMatch(/after the `---`, often spaces/);
+    expect(message).toMatch(/text-encoding mark/);
+    expect(message).toMatch(/old-style line endings/);
+    expect(unwritableMessage("A.md", ["mark"])).not.toMatch(/Source mode|line endings/);
   });
 });

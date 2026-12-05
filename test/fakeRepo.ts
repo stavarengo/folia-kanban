@@ -410,6 +410,11 @@ export class FakeRepo implements CardRepository {
     this.config = { ...this.config, columns };
   }
 
+  /** Every note here is written as plain text nothing reads two ways; only a missing one is refused. */
+  async checkWritable(path: string): Promise<void> {
+    this.entry(path);
+  }
+
   async rememberPriorities(values: string[]): Promise<void> {
     const merged = mergePriorities(this.config.priorities, values);
     if (merged === null) return;

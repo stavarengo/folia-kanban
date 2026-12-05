@@ -6,7 +6,12 @@ import { z } from "zod";
 import { boardMatchContext } from "../model/board";
 import { laneFill, prospectiveCard, rejectedBeyondTitle } from "../model/lanes";
 import type { Board } from "../model/types";
-import { setCardPriority, setSubtaskDone, writeNewCardFields } from "../model/boardOps";
+import {
+  rememberCardPriority,
+  setCardPriority,
+  setSubtaskDone,
+  writeNewCardFields,
+} from "../model/boardOps";
 import { SCALAR_ONLY_KEYS, TOOL_REFUSALS } from "../model/properties";
 import { BLOCKS } from "../model/relationships";
 import type { CardRepository } from "../model/repo";
@@ -206,6 +211,7 @@ const createCard = tool({
         ? "No card was created. A card joins that column by carrying what its rule reads, and this one would not — the rule reads something a new card cannot be given, or a field passed here contradicts it. Create it in a column with no rule of its own, and the column will draw it once it carries what the rule reads."
         : "No card was created. The rule's words are matched against the title, and this title does not contain them: create it again with a title that does.",
     );
+    await rememberCardPriority(repo, fields);
     const path = await repo.createCard(args.title, args.column);
     // The note exists from here on. A field write that fails afterwards must not be reported as
     // "create_card failed", because an agent hearing that creates the card again and the board

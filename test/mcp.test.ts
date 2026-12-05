@@ -1383,18 +1383,18 @@ describe("what a connected assistant can make a board read", () => {
     app.vault.addFile(card, text);
     await expect(
       call(host, "update_card", { board: A, card, properties: { area: "home" } }),
-    ).rejects.toThrow(/would have become properties/);
+    ).rejects.toThrow(/make that line exactly `---`/);
     expect(app.vault.text(card)).toBe(text);
   });
 
-  it("refuses a text write that would move where the properties are rewritten up to", async () => {
+  it("refuses a text write on a note whose closing line Obsidian's writer does not take for one", async () => {
     const { app, host } = vault();
     const card = "Work/Cards/Odd close.md";
     const text = "---\nstatus: todo\n---x\nBody.\n";
     app.vault.addFile(card, text);
     await expect(
       call(host, "update_card", { board: A, card, description: "Words.\n---\nMore." }),
-    ).rejects.toThrow(/would also have changed the note's properties/);
+    ).rejects.toThrow(/make that line exactly `---`/);
     expect(app.vault.text(card)).toBe(text);
   });
 
@@ -1454,6 +1454,244 @@ describe("what a connected assistant can make a board read", () => {
       expect(path).toBe(`Work/Cards/${device} card.md`);
     },
   );
+
+  // Where Obsidian's reader, its property writer and Folia's parser read a note differently, a
+  // property write puts a second block above the properties the note shows. So such a note is not
+  // written at all, and the refusal says what a person does to the note.
+  const UNWRITABLE: [string, (note: string) => string, RegExp][] = [
+    ["a byte-order mark first", (note) => `\uFEFF${note}`, /text-encoding mark/],
+    ["lone carriage returns", (note) => note.replace(/\n/g, "\r"), /old-style line endings/],
+    [
+      "spaces after its closing line",
+      (note) => note.replace(/\n---\n/, "\n--- \n"),
+      /Source mode.*exactly `---`/,
+    ],
+  ];
+  const INNER =
+    "---\nfolia-board: true\ncard-folder: Work/Cards/Inner\ncolumns:\n  - todo\n  - id: doing\n    agent:\n      cwd: /tmp\n  - done\n---\n# Secret board notes\n";
+
+  it.each(UNWRITABLE)(
+    "leaves a board's note with %s as it was when a new card brings a new priority",
+    async (_, shaped, why) => {
+      const { app, host } = vault();
+      const board = "Work/Odd board.md";
+      app.vault.addFile(board, shaped(INNER));
+      app.vault.addFolder("Work/Cards/Inner");
+      await expect(
+        call(host, "create_card", { board, title: "New task", column: "todo", priority: "urgent" }),
+      ).rejects.toThrow(why);
+      app.metadataCache.catchUp(board);
+      expect(app.vault.text(board)).toBe(shaped(INNER));
+      expect(app.vault.frontmatter(board)).toMatchObject({
+        "folia-board": true,
+        "card-folder": "Work/Cards/Inner",
+      });
+      expect(await boardPaths(host)).toContain(board);
+      // Refused before the card was made, not after.
+      expect(app.vault.getFileByPath("Work/Cards/Inner/New task.md")).toBeNull();
+    },
+  );
+
+  it.each(UNWRITABLE)(
+    "keeps a nested board's note with %s a board, and its card untouched, when a card is given a new priority",
+    async (_, shaped, why) => {
+      const { app, host } = vault();
+      const inner = "Work/Cards/Inner board.md";
+      const card = "Work/Cards/Inner/Task.md";
+      const cardText = "---\nstatus: todo\n---\nInner task.\n";
+      app.vault.addFile(inner, shaped(INNER));
+      app.vault.addFile(card, cardText);
+      await expect(call(host, "get_card", { board: A, card: inner })).rejects.toThrow(/No card/);
+
+      await expect(
+        call(host, "update_card", { board: inner, card, priority: "urgent" }),
+      ).rejects.toThrow(why);
+      app.metadataCache.catchUp(inner);
+
+      // The board was asked before the card was written, so neither changed.
+      expect(app.vault.text(card)).toBe(cardText);
+      expect(app.vault.text(inner)).toBe(shaped(INNER));
+      expect(await boardPaths(host)).toContain(inner);
+      await expect(call(host, "get_card", { board: A, card: inner })).rejects.toThrow(/No card/);
+    },
+  );
+
+  it.each(UNWRITABLE)(
+    "sets a priority the board already knows on a card of a board with %s",
+    async (_, shaped) => {
+      const { app, host } = vault();
+      const board = "Work/Odd board.md";
+      const known = INNER.replace("---\n# Secret", "priorities:\n  - urgent\n---\n# Secret");
+      const card = "Work/Cards/Inner/Task.md";
+      app.vault.addFile(board, shaped(known));
+      app.vault.addFile(card, "---\nstatus: todo\n---\nInner task.\n");
+      await call(host, "update_card", { board, card, priority: "urgent" });
+      expect(app.vault.frontmatter(card)["priority"]).toBe("urgent");
+      expect(app.vault.text(board)).toBe(shaped(known));
+    },
+  );
+
+  const CARD = "---\nstatus: todo\nassignee: rafa\n---\nBody.\n\n## Subtasks\n- [ ] Gather notes\n";
+
+  it.each(UNWRITABLE)(
+    "leaves a card with %s as it was, whichever tool writes it",
+    async (_, shaped, why) => {
+      const { app, host } = vault();
+      const card = "Work/Cards/Odd card.md";
+      app.vault.addFile(card, shaped(CARD));
+      const args = { board: A, card };
+      for (const [tool, more] of [
+        ["update_card", { properties: { area: "work" } }],
+        ["update_card", { description: "New introduction" }],
+        ["update_card", { priority: "urgent" }],
+        ["update_card", { due: "2026-12-24" }],
+        ["add_comment", { text: "Hello", author: "assistant" }],
+        ["add_subtask", { text: "One more" }],
+        ["move_card", { column: "done" }],
+      ] as const) {
+        await expect(call(host, tool, { ...args, ...more }), tool).rejects.toThrow(why);
+        expect(app.vault.text(card), tool).toBe(shaped(CARD));
+      }
+      app.metadataCache.catchUp(card);
+      expect(app.vault.frontmatter(card)).toEqual({ status: "todo", assignee: "rafa" });
+      // The board was not taught a priority no card ended up with.
+      expect(app.vault.text(A)).toBe(BOARD_A);
+    },
+  );
+
+  it.each(UNWRITABLE)(
+    "still reads a card with %s, and leaves it alone when a call changes nothing",
+    async (_, shaped) => {
+      const { app, host } = vault();
+      const card = "Work/Cards/Odd card.md";
+      app.vault.addFile(card, shaped(CARD));
+      const read = (await call(host, "get_card", { board: A, card })) as {
+        frontmatter: Record<string, unknown>;
+      };
+      expect(read.frontmatter).toMatchObject({ status: "todo", assignee: "rafa" });
+      await call(host, "update_card", { board: A, card, properties: { assignee: "rafa" } });
+      expect(app.vault.text(card)).toBe(shaped(CARD));
+      // A priority the card already has is nothing to write either, on the card or the board.
+      const urgent = shaped(CARD.replace("status: todo", "status: todo\npriority: high"));
+      app.vault.addFile(card, urgent);
+      app.vault.addFile(A, BOARD_A.replace("---\n", "---\npriorities:\n  - high\n"));
+      await call(host, "update_card", { board: A, card, priority: "high" });
+      expect(app.vault.text(card)).toBe(urgent);
+    },
+  );
+
+  it("refuses a move whose parent's checklist cannot be ticked, before the card moves", async () => {
+    const { app, host } = vault();
+    const parent = "Work/Cards/Parent.md";
+    const child = "Work/Cards/Child.md";
+    const parentText = "\uFEFF---\nstatus: todo\n---\n## Subtasks\n- [ ] [[Child]]\n";
+    const childText = "---\nstatus: todo\n---\nChild.\n";
+    app.vault.addFile(parent, parentText);
+    app.vault.addFile(child, childText);
+    await expect(
+      call(host, "move_card", { board: A, card: child, column: "done" }),
+    ).rejects.toThrow(/Parent\.md was left as it was/);
+    expect(app.vault.text(child)).toBe(childText);
+    expect(app.vault.text(parent)).toBe(parentText);
+  });
+
+  it("refuses a tick whose child card cannot be moved with it, before the box is ticked", async () => {
+    const { app, host } = vault();
+    const board = "Work/Done board.md";
+    app.vault.addFile(board, BOARD_A.replace("Work/Cards", "Work/Done cards"));
+    const parent = "Work/Done cards/Parent.md";
+    const child = "Work/Done cards/Child.md";
+    const parentText = "---\nstatus: todo\n---\n## Subtasks\n- [ ] [[Child]]\n";
+    const childText = "\uFEFF---\nstatus: todo\n---\nChild.\n";
+    app.vault.addFile(parent, parentText);
+    app.vault.addFile(child, childText);
+    await expect(
+      call(host, "set_subtask_done", {
+        board,
+        card: parent,
+        index: 0,
+        text: "[[Child]]",
+        done: true,
+      }),
+    ).rejects.toThrow(/Child\.md was left as it was/);
+    expect(app.vault.text(parent)).toBe(parentText);
+    expect(app.vault.text(child)).toBe(childText);
+  });
+
+  it("refuses a retitle that could not follow into another card's title, before the file moves", async () => {
+    const { app, host } = vault();
+    const target = "Work/Cards/Target.md";
+    const linking = "Work/Cards/Linking.md";
+    const linkingText = "\uFEFF---\ntitle: See [[Target]]\n---\nBody.\n";
+    app.vault.addFile(target, "---\nstatus: todo\n---\nBody.\n");
+    app.vault.addFile(linking, linkingText);
+    await expect(
+      call(host, "update_card", { board: A, card: target, title: "Renamed" }),
+    ).rejects.toThrow(/Linking\.md was left as it was/);
+    expect(app.vault.getFileByPath(target)).not.toBeNull();
+    expect(app.vault.getFileByPath("Work/Cards/Renamed.md")).toBeNull();
+    expect(app.vault.text(linking)).toBe(linkingText);
+  });
+
+  it.each([
+    ["one written by hand with nothing at the top", "Handwritten.\n", "\n"],
+    ["an ordinary one", "---\narea: Work\n---\nBody.\n", "\n"],
+    ["a Windows one", "---\r\narea: Work\r\n---\r\nBody.\r\n", "\r\n"],
+  ])(
+    "saves a description between dividing lines on %s again and again without growing it",
+    async (_, initial, eol) => {
+      const { app, host } = vault();
+      const card = "Work/Cards/Divided.md";
+      app.vault.addFile(card, initial);
+      const description = ["---", "Layout: recap", "---", "Body."].join(eol);
+      await call(host, "update_card", { board: A, card, description });
+      const first = app.vault.text(card);
+      for (let i = 0; i < 5; i++) {
+        const current = (await call(host, "get_card", { board: A, card })) as {
+          description: string;
+        };
+        expect(current.description).toBe(description);
+        await call(host, "update_card", { board: A, card, description: current.description });
+      }
+      expect(app.vault.text(card)).toBe(first);
+      // A person then removes the card's last property in Obsidian's own panel.
+      await app.fileManager.processFrontMatter(app.vault.getFileByPath(card)!, (fm) => {
+        delete fm["area"];
+      });
+      app.metadataCache.catchUp(card);
+      expect(app.vault.frontmatter(card)).toEqual({});
+      const after = (await call(host, "get_card", { board: A, card })) as { description: string };
+      expect(after.description).toBe(description);
+    },
+  );
+
+  it("writes a Windows card's properties where they were, fences and line endings kept", async () => {
+    const { app, host } = vault();
+    const card = "Work/Cards/Windows.md";
+    app.vault.addFile(card, "---\r\narea: Work\r\n---\r\nBody.\r\n");
+    await call(host, "update_card", { board: A, card, properties: { estimate: 2 } });
+    expect(app.vault.text(card)).toBe("---\r\narea: Work\nestimate: 2\n---\r\nBody.\r\n");
+    await call(host, "update_card", { board: A, card, properties: { area: null, estimate: null } });
+    expect(app.vault.text(card)).toBe("Body.\r\n");
+  });
+
+  it("keeps the first field of a call when the write of the second one fails", async () => {
+    const { app, host } = vault();
+    const card = "Work/Cards/Plan.md";
+    app.vault.addFile(card, "---\narea: Work\n---\nBody.\n");
+    vi.spyOn(app.fileManager, "processFrontMatter").mockRejectedValueOnce(
+      new Error("test storage unavailable"),
+    );
+    await expect(
+      call(host, "update_card", {
+        board: A,
+        card,
+        description: "Revised.",
+        properties: { estimate: 2 },
+      }),
+    ).rejects.toThrow("test storage unavailable");
+    expect(app.vault.text(card)).toBe("---\narea: Work\n---\nRevised.\n");
+  });
 });
 
 describe("the values a card's own fields will and will not take", () => {

@@ -13,6 +13,7 @@ import { moveCardOver, moveCardTo, setCardPriority } from "../src/model/boardOps
 import { planDrop } from "../src/model/board";
 import { DataCorruptionError } from "../src/model/schemas";
 import { parseBody } from "../src/model/card";
+import { unwritableMessage } from "../src/model/noteProperties";
 import { isMine, unreadComments } from "../src/model/unread";
 import { tagValues } from "../src/model/tags";
 import {
@@ -49,6 +50,21 @@ const eacces = (call: string) =>
   Object.assign(new Error(`EACCES: permission denied, ${call}`), { code: "EACCES" });
 
 /** Make one note unreadable, as a file without read permission is once it has left the cache. */
+/**
+ * Fail the next `process` that would change a note. The ones that hand the text back as it was
+ * are the writer looking at a note before it writes, and go through.
+ */
+function failNextWrite(app: FakeApp, error: Error): void {
+  const process = app.vault.process.bind(app.vault);
+  const spy = vi.spyOn(app.vault, "process");
+  spy.mockImplementation(async (file, fn) => {
+    const now = app.vault.text(file.path) ?? "";
+    if (fn(now) === now) return now;
+    spy.mockImplementation(process);
+    throw error;
+  });
+}
+
 function makeUnreadable(app: FakeApp, path: string): Error {
   const raw = eacces(`open '/vault/${path}'`);
   const read = app.vault.cachedRead.bind(app.vault);
@@ -920,7 +936,7 @@ describe("creating cards", () => {
   it("names the subcard that now exists when only linking it from its parent failed", async () => {
     const { app, repo } = setup();
     app.vault.addFile("basic/Cards/Parent.md", card("status: todo", "\n"));
-    vi.spyOn(app.vault, "process").mockRejectedValueOnce(new Error("EBUSY"));
+    failNextWrite(app, new Error("EBUSY"));
 
     await expect(repo.addSubcard("basic/Cards/Parent.md", LINKED)).rejects.toThrow(
       `"${LINKED}" was created at basic/Cards/monitor MR130903.md, but linking it from its parent failed: EBUSY. Link it by hand rather than adding it again.`,
@@ -930,10 +946,23 @@ describe("creating cards", () => {
     expect(app.vault.frontmatter("basic/Cards/monitor MR130903.md")["title"]).toBe(LINKED);
   });
 
+  it("makes no subcard under a parent whose note cannot take the link", async () => {
+    const { app, repo } = setup();
+    const parent = "\uFEFF" + card("status: todo", "\n");
+    app.vault.addFile("basic/Cards/Parent.md", parent);
+
+    await expect(repo.addSubcard("basic/Cards/Parent.md", "Child")).rejects.toThrow(
+      /Parent\.md was left as it was/,
+    );
+
+    expect(app.vault.text("basic/Cards/Parent.md")).toBe(parent);
+    expect(app.vault.getFileByPath("basic/Cards/Child.md")).toBeNull();
+  });
+
   it("marks a subcard that exists unlinked as partly written, not as lost", async () => {
     const { app, repo } = setup();
     app.vault.addFile("basic/Cards/Parent.md", card("status: todo", "\n"));
-    vi.spyOn(app.vault, "process").mockRejectedValueOnce(new Error("EBUSY"));
+    failNextWrite(app, new Error("EBUSY"));
 
     await expect(repo.addSubcard("basic/Cards/Parent.md", "Child")).rejects.toBeInstanceOf(
       PartlyWritten,
@@ -3450,5 +3479,19 @@ describe("a reason the person is shown", () => {
       '"Doing" still holds cards. Nothing was changed.',
     ]);
     logged.mockRestore();
+  });
+
+  it("keeps an error that says what to do about a note up long enough to read it", () => {
+    const { repo } = setup();
+    Notice.shownFor = [];
+    const refusal = unwritableMessage("basic/Cards/Budget.md", ["closing-line"]);
+
+    repo.showNotice("Alpha is done.", "success");
+    repo.showNotice("Nothing was changed.", "error");
+    repo.showNotice(refusal, "error");
+
+    expect(Notice.shownFor.slice(0, 2)).toEqual([2200, 4000]);
+    // About three words a second, which is a careful reading pace.
+    expect(Notice.shownFor[2]).toBeGreaterThan((refusal.split(" ").length / 3) * 1000);
   });
 });

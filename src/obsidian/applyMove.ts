@@ -39,6 +39,7 @@ export async function applyMove(
   mutation: CardMutation,
   hooks: MoveHooks,
 ): Promise<void> {
+  await refuseUnwritable(app, writer, mutation);
   const placement = await writePlacement(writer, mutation);
   if (placement) hooks.onPlaced?.(placement);
   // Whether the moved note itself changed, which is what its history line describes: a move that
@@ -52,6 +53,36 @@ export async function applyMove(
     await writer.editBody(mutation.path, (t) => appendHistory(t, historyLine, stamp()));
   }
   await tickParents(writer, mutation.parentLines ?? [], hooks.recordHistory);
+}
+
+/** A parent's checklist with the lines linking `links` ticked or unticked, as `tickParents` writes it. */
+const tickedText = (text: string, links: readonly string[], done: boolean): string =>
+  setSubcardDone(
+    text,
+    pendingSubcardLinks(text, links, done).map((p) => p.link),
+    done,
+  );
+
+/**
+ * Ask every note the move is about to write whether it can be written, before the first of them
+ * is: the moved note, and each parent whose checklist would change. A parent that has gone
+ * missing is passed over here, as `tickParents` passes it over.
+ */
+async function refuseUnwritable(
+  app: App,
+  writer: NoteWriter,
+  mutation: CardMutation,
+): Promise<void> {
+  const writesMoved =
+    mutation.setFrontmatter !== undefined ||
+    (mutation.unsetFrontmatter ?? []).length > 0 ||
+    mutation.setSubtaskStatus !== undefined ||
+    mutation.syncClaim !== undefined;
+  if (writesMoved) await writer.checkWritable(mutation.path);
+  for (const { path, links, done } of mutation.parentLines ?? []) {
+    if (app.vault.getFileByPath(path) === null) continue;
+    await writer.checkBody(path, (t) => tickedText(t, links, done));
+  }
 }
 
 /** The frontmatter writes of a move, or `null` for a move that has none (a checklist line's). */

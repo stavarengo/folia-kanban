@@ -41,9 +41,12 @@ export function confirmAction(app: App, request: ConfirmRequest): Promise<boolea
   return new Promise((settle) => new ConfirmModal(app, request, settle).open());
 }
 
-/** A notice for the board: an error stays up long enough to be read, a confirmation just flashes. */
+/**
+ * A notice for the board: a confirmation just flashes, and an error stays up long enough to be
+ * read, which for one that says what to do about a note is longer than for a few words.
+ */
 export function boardNotice(message: string, tone: "success" | "error"): void {
-  new Notice(message, tone === "error" ? 4000 : 2200);
+  new Notice(message, tone === "error" ? Math.max(4000, message.length * 60) : 2200);
 }
 
 /**

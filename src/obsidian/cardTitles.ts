@@ -359,6 +359,9 @@ async function renameAfterTitle(
   // title: a link, a character a file name refuses, or a name another note already has.
   const keyed = shadowed || !namedExactly(dest, title);
   const links = titleLinksTo(app, file, dest === file.path ? [] : await cards());
+  // The other cards a retitle writes are asked first, so one that cannot be written stops it
+  // before this card's file has moved and their links have stopped naming it.
+  for (const card of links.keys()) await writer.checkWritable(card.path);
   // Each order is the one a failure halfway leaves readable. A title the key holds is written
   // before the file moves, so the note never shows a title cut down to its file name; a key no
   // longer needed goes after the move, so the note keeps its old title until the new one is in.

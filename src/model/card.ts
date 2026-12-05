@@ -120,6 +120,17 @@ function descriptionEnd(lines: string[]): number {
 }
 
 /**
+ * A description as the lines `setDescription` writes, which is what a refusal has to judge. It
+ * trims, so an indent on the first line that would keep a heading or a fence inert is gone by the
+ * time the note is read back. Every line break is `\n` here: a carriage return on its own is one
+ * to Obsidian, and written as it came it would leave a note Folia reads as fewer lines.
+ */
+function descriptionLines(description: string): string[] {
+  const text = description.trim().replace(/\r\n?/g, "\n");
+  return text === "" ? [] : text.split("\n");
+}
+
+/**
  * Why a would-be description must not be saved as one, or `null` when it is all description: a
  * line that would start a section the plugin owns (`## Comments` typed into the Description box),
  * or a code fence left open, which would run to the end of the note and swallow every section
@@ -128,9 +139,7 @@ function descriptionEnd(lines: string[]): number {
 export function descriptionRefusal(
   description: string,
 ): { kind: "heading" | "fence"; line: string } | null {
-  // Judge the bytes `setDescription` will write: it trims, so an indent on the first line that
-  // would keep a heading or a fence inert here is gone by the time the note is read back.
-  const lines = description.trim().split("\n");
+  const lines = descriptionLines(description);
   const fenced = fencedLines(lines);
   const i = lines.findIndex((l, n) => !fenced[n] && OWNED_HEADING_RE.test(l));
   if (i !== -1) return { kind: "heading", line: (lines[i] ?? "").trim() };
@@ -618,11 +627,10 @@ export function setDescription(text: string, description: string): string {
     const lines = body.split("\n");
     const to = descriptionEnd(lines);
     const tail = lines.slice(to);
-    // Strip any \r already embedded in `description` (it may be `parseBody`'s own round-tripped
-    // CRLF output, one \r per line) before re-adding exactly one per line below — otherwise a
-    // plain edit-and-save of a CRLF card's description would double every \r into \r\r\n.
-    const desc = description.trim().replace(/\r\n/g, "\n");
-    const written = desc === "" ? [] : desc.split("\n").map((l) => `${l}${cr}`);
+    // The `\r` a CRLF card's description carries on every line (it may be `parseBody`'s own
+    // round-tripped output) is taken off before exactly one per line is added back below, or a
+    // plain edit-and-save would double every one into `\r\r\n`.
+    const written = descriptionLines(description).map((l) => `${l}${cr}`);
     // A section that follows is set apart by one blank line. When nothing follows, the last
     // element is the split artifact standing for "file ends right here" (an empty string, the
     // same one a plain `.split("\n")` would leave), not a real blank line — it must stay bare, or

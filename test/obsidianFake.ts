@@ -172,8 +172,11 @@ export class Setting {}
 /** A notice, kept so a test can read what the person was told. */
 export class Notice {
   static shown: string[] = [];
-  constructor(message = "") {
+  /** How long each of those notices was asked to stay up, in milliseconds, same order. */
+  static shownFor: (number | undefined)[] = [];
+  constructor(message = "", duration?: number) {
     Notice.shown.push(message);
+    Notice.shownFor.push(duration);
   }
 }
 
@@ -422,19 +425,21 @@ function asFields(yaml: string): Record<string, unknown> {
 // the model follows: its closing line must be exactly `---`, and a note it sees no block in gets a
 // new block on top. Kept separate so the suite sees that disagreement as Obsidian has it. Measured
 // on 1.12.7 and 1.15.1: it works on the text with its byte-order mark, so a block after one gets a
-// new block on top, as does one with lone carriage returns, and taking the last key away removes
-// exactly the block and leaves every byte after it.
-const WRITER_FRONTMATTER = /^---\r?\n((?:[\s\S]*?\n)??)---(?:\r?\n|$)/;
+// new block on top, as does one with lone carriage returns. A block it does see is rewritten in
+// place: the YAML between the fences is replaced, with `\n` line endings, and the fences keep the
+// line endings they had. Taking the last key away removes exactly the block, an empty one
+// included, and leaves every byte after it.
+const WRITER_FRONTMATTER = /^(---\r?\n)((?:[\s\S]*?\n)??)---(?:\r?\n|$)/;
 
-function splitNote(text: string): { fm: Record<string, unknown>; body: string } {
+function rewriteProperties(text: string, fn: (fm: Record<string, unknown>) => void): string {
   const match = WRITER_FRONTMATTER.exec(text);
-  if (!match) return { fm: {}, body: text };
-  return { fm: asFields(match[1] ?? ""), body: text.slice(match[0].length) };
-}
-
-function joinNote(fm: Record<string, unknown>, body: string): string {
-  if (Object.keys(fm).length === 0) return body;
-  return `---\n${stringify(fm)}---\n${body}`;
+  const fm = match ? asFields(match[2] ?? "") : {};
+  fn(fm);
+  const yaml = Object.keys(fm).length === 0 ? "" : stringify(fm);
+  if (!match) return yaml === "" ? text : `---\n${yaml}---\n${text}`;
+  if (yaml === "") return text.slice(match[0].length);
+  const from = (match[1] ?? "").length;
+  return text.slice(0, from) + yaml + text.slice(from + (match[2] ?? "").length);
 }
 
 export class FakeVault extends Events {
@@ -570,8 +575,11 @@ export class FakeVault extends Events {
     return Promise.resolve(decoded(this.texts.get(file.path) ?? ""));
   }
 
+  /** Text handed back as it was is not written, and fires nothing (measured on 1.12.7 and 1.15.1). */
   async process(file: TFile, fn: (text: string) => string): Promise<string> {
-    const next = fn(this.texts.get(file.path) ?? "");
+    const now = this.texts.get(file.path) ?? "";
+    const next = fn(now);
+    if (next === now) return next;
     this.texts.set(file.path, next);
     this.emitEvent("modify", file);
     return next;
@@ -636,9 +644,10 @@ export class FakeVault extends Events {
   }
 
   writeFrontmatter(path: string, fn: (fm: Record<string, unknown>) => void): void {
-    const { fm, body } = splitNote(this.texts.get(path) ?? "");
-    fn(fm);
-    this.texts.set(path, joinNote(fm, body));
+    const now = this.texts.get(path) ?? "";
+    const next = rewriteProperties(now, fn);
+    if (next === now) return;
+    this.texts.set(path, next);
     const file = this.nodes.get(path);
     // Obsidian's `processFrontMatter` rewrites the note, so it fires a vault modify like any write.
     if (file instanceof TFile) this.emitEvent("modify", file);

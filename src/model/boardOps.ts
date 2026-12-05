@@ -9,7 +9,7 @@
 import type { MatchContext } from "./filter";
 import { laneRefusal } from "./lanes";
 import type { Board, Card, CardFrontmatter, SubItem } from "./types";
-import { moveCard, resolveDrop, syncSubtaskClaim } from "./board";
+import { moveCard, resolveDrop, syncSubtaskClaim, type CardMutation } from "./board";
 import { samePriority } from "./priorities";
 import type { CardRepository } from "./repo";
 import { PartlyWritten, StaleLineError } from "./repo";
@@ -70,6 +70,19 @@ export async function moveCardOver(
 }
 
 /**
+ * Why the column a ticked line's follow-up would file its child into does not take that child, or
+ * `null`. The follow-up files the child into a column, and a lane owns no card: one whose rule the
+ * child fails must not be written, or ticking a box would strand somebody else's note. The tick
+ * itself stands, since it is what the click meant, and the reason comes back for the caller to say.
+ */
+function childLaneRefusal(board: Board, sync: CardMutation, ctx: MatchContext): string | null {
+  const claimed = sync.setFrontmatter?.["status"];
+  const child = board.cards[sync.path];
+  if (!child || typeof claimed !== "string" || claimed === "") return null;
+  return laneRefusal(board, claimed, child, ctx);
+}
+
+/**
  * Tick or untick one `## Subtasks` line, and keep the line's `[status:: …]` claim from telling a
  * different story than its checkbox. Two writes rather than one, so the toggle still appends its
  * own history line exactly as it did before the claim existed.
@@ -87,18 +100,14 @@ export async function setSubtaskDone(
   // must not be enough to move somebody else's card. They are two writes, though: a note edited in
   // the moment between them can have the second refused on its own, and that says so rather than
   // leaving the caller to find a ticked box with a claim that never moved.
-  await repo.toggleSubtask(path, line, done);
   const sync = syncSubtaskClaim(board, path, line, done);
+  const laneRefused = sync && target.ctx ? childLaneRefusal(board, sync, target.ctx) : null;
+  // The note the second half writes is asked before the tick, so one that cannot be written
+  // stops the change whole rather than leaving a ticked box beside a card that did not move.
+  if (sync && laneRefused === null) await repo.checkWritable(sync.path);
+  await repo.toggleSubtask(path, line, done);
   if (!sync) return null;
-  // The second half files the child into a column, and a lane owns no card: one whose rule the
-  // child fails must not be written, or ticking a box would strand somebody else's note. The tick
-  // itself stands — it is what the click meant — and the reason comes back for the caller to say.
-  const claimed = sync.setFrontmatter?.["status"];
-  const child = board.cards[sync.path];
-  if (target.ctx && child && typeof claimed === "string" && claimed !== "") {
-    const why = laneRefusal(board, claimed, child, target.ctx);
-    if (why !== null) return why;
-  }
+  if (laneRefused !== null) return laneRefused;
   try {
     await repo.applyMove(sync);
   } catch (e) {
@@ -137,10 +146,26 @@ export async function setCardPriority(
     await repo.unsetFrontmatterKey(target.path, "priority");
     return;
   }
-  await repo.setFrontmatter(target.path, { priority: value });
-  // `rememberPriorities` merges against the note itself, so handing it the one new value is
-  // enough: whatever the note already holds keeps its place and its spelling.
+  // The card is asked first and the board's note written first, so a note that cannot be written
+  // stops the change before either is touched. `rememberPriorities` merges against the note
+  // itself, so handing it the one new value is enough: whatever the note already holds keeps its
+  // place and its spelling.
+  await repo.checkWritable(target.path, { priority: value });
   await repo.rememberPriorities([value]);
+  await repo.setFrontmatter(target.path, { priority: value });
+}
+
+/**
+ * Teach the board the priority a card about to be made will carry, before the card exists: a board
+ * note that cannot be written then stops the card being made, rather than leaving one without the
+ * field it was asked for.
+ */
+export async function rememberCardPriority(
+  repo: CardRepository,
+  fields: Partial<CardFrontmatter>,
+): Promise<void> {
+  const priority = typeof fields.priority === "string" ? fields.priority.trim() : "";
+  if (priority !== "") await repo.rememberPriorities([priority]);
 }
 
 /**
@@ -168,6 +193,7 @@ export async function addCard(
   repo: CardRepository,
   target: { title: string; columnId: string; fill: Partial<CardFrontmatter> },
 ): Promise<string> {
+  await rememberCardPriority(repo, target.fill);
   const path = await repo.createCard(target.title, target.columnId);
   try {
     await writeNewCardFields(repo, path, target.fill);

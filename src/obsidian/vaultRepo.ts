@@ -189,6 +189,10 @@ export class VaultRepository implements CardRepository {
     if (removed && key === "status") this.status.wrote(path, before, null, false);
   }
 
+  checkWritable(path: string, setting?: Partial<CardFrontmatter>): Promise<void> {
+    return this.writer.checkWritable(path, setting);
+  }
+
   async applyMove(mutation: CardMutation): Promise<void> {
     await applyMove(this.app, this.writer, mutation, {
       recordHistory: (path, kind, line) => this.maybeHistory(path, kind, line),
@@ -321,6 +325,8 @@ export class VaultRepository implements CardRepository {
     // scalars are kept as text — but a mapping or a list is corruption, and coercing it would
     // create the subcard in a column named "[object Object]".
     const parentStatus = scalarText(parentFm["status"]);
+    // Asked before the child exists: a parent that cannot take the link would leave it unlinked.
+    await this.writer.checkWritable(parentPath);
     const childPath = await this.createCard(title, parentStatus || "todo");
     try {
       // Written the way THIS vault writes links, from this parent: a bare file name is ambiguous

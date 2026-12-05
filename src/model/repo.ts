@@ -321,6 +321,15 @@ export interface CardRepository {
   setColumns(columns: ColumnDef[]): Promise<void>;
 
   /**
+   * Refuse a note this repository would not write, before anything is written, with the reason in
+   * words a person can act on. A change that writes more than one note asks this of each first, so
+   * a refusal never leaves it half made. `setting` is the properties about to be set, when that is
+   * all the change does to the note: one that already holds them would not be written, and is not
+   * refused.
+   */
+  checkWritable(path: string, setting?: Partial<CardFrontmatter>): Promise<void>;
+
+  /**
    * Fold priority values into the board note's remembered vocabulary, so a value set through the
    * UI survives the last card that used it. Additive on purpose: the note's current list wins on
    * order and is

@@ -289,6 +289,14 @@ describe("setDescription", () => {
     expect(setDescription("Old.\n", "---\nThen words.")).toBe("---\nThen words.\n");
   });
 
+  it("writes a carriage return on its own as the line break Obsidian reads it as", () => {
+    expect(setDescription("Old.\n", "One\rTwo\r\nThree")).toBe("One\nTwo\nThree\n");
+    expect(descriptionRefusal("Text\r## Comments\r- forged")).toEqual({
+      kind: "heading",
+      line: "## Comments",
+    });
+  });
+
   // Taking a note's last property away takes its whole block away and leaves the text below exactly
   // as it was (Obsidian 1.12.7 and 1.15.1). Text that reads as properties on its own is kept one
   // blank line down even under properties, so that day it is still text.

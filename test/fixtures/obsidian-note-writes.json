@@ -1,0 +1,189 @@
+{
+  "lf": {
+    "disk": "---\narea: Work\n---\nBody.\n",
+    "read": "---\narea: Work\n---\nBody.\n",
+    "properties": {
+      "area": "Work"
+    },
+    "add": "---\narea: Work\nestimate: 2\n---\nBody.\n",
+    "unchanged": "---\narea: Work\n---\nBody.\n",
+    "remove": "Body.\n"
+  },
+  "crlf": {
+    "disk": "---\r\narea: Work\r\ntags:\r\n  - a\r\n---\r\nBody.\r\nMore.\r\n",
+    "read": "---\r\narea: Work\r\ntags:\r\n  - a\r\n---\r\nBody.\r\nMore.\r\n",
+    "properties": {
+      "area": "Work",
+      "tags": ["a"]
+    },
+    "add": "---\r\narea: Work\ntags:\n  - a\nestimate: 2\n---\r\nBody.\r\nMore.\r\n",
+    "unchanged": "---\r\narea: Work\ntags:\n  - a\n---\r\nBody.\r\nMore.\r\n",
+    "remove": "---\r\ntags:\n  - a\n---\r\nBody.\r\nMore.\r\n"
+  },
+  "bom": {
+    "disk": "\ufeff---\narea: Work\n---\nBody.\n",
+    "read": "---\narea: Work\n---\nBody.\n",
+    "properties": {
+      "area": "Work"
+    },
+    "add": "---\nestimate: 2\n---\n\ufeff---\narea: Work\n---\nBody.\n",
+    "unchanged": "\ufeff---\narea: Work\n---\nBody.\n",
+    "remove": "\ufeff---\narea: Work\n---\nBody.\n"
+  },
+  "bom2": {
+    "disk": "\ufeff\ufeff---\narea: Work\n---\nBody.\n",
+    "read": "\ufeff---\narea: Work\n---\nBody.\n",
+    "properties": {
+      "area": "Work"
+    },
+    "add": "---\nestimate: 2\n---\n\ufeff\ufeff---\narea: Work\n---\nBody.\n",
+    "unchanged": "\ufeff\ufeff---\narea: Work\n---\nBody.\n",
+    "remove": "\ufeff\ufeff---\narea: Work\n---\nBody.\n"
+  },
+  "bomNoFm": {
+    "disk": "\ufeffBody.\n",
+    "read": "Body.\n",
+    "properties": null,
+    "add": "---\nestimate: 2\n---\n\ufeffBody.\n",
+    "unchanged": "\ufeffBody.\n",
+    "remove": "\ufeffBody.\n"
+  },
+  "cr": {
+    "disk": "---\rarea: Work\r---\rBody.\rMore.\r",
+    "read": "---\rarea: Work\r---\rBody.\rMore.\r",
+    "properties": {
+      "area": "Work"
+    },
+    "add": "---\nestimate: 2\n---\n---\rarea: Work\r---\rBody.\rMore.\r",
+    "unchanged": "---\rarea: Work\r---\rBody.\rMore.\r",
+    "remove": "---\rarea: Work\r---\rBody.\rMore.\r"
+  },
+  "crBody": {
+    "disk": "---\narea: Work\n---\nBody.\rMore.\r## Subtasks\r- [ ] a\r",
+    "read": "---\narea: Work\n---\nBody.\rMore.\r## Subtasks\r- [ ] a\r",
+    "properties": {
+      "area": "Work"
+    },
+    "add": "---\narea: Work\nestimate: 2\n---\nBody.\rMore.\r## Subtasks\r- [ ] a\r",
+    "unchanged": "---\narea: Work\n---\nBody.\rMore.\r## Subtasks\r- [ ] a\r",
+    "remove": "Body.\rMore.\r## Subtasks\r- [ ] a\r"
+  },
+  "spaced": {
+    "disk": "---\narea: Work\n--- \nBody.\n",
+    "read": "---\narea: Work\n--- \nBody.\n",
+    "properties": {
+      "area": "Work"
+    },
+    "add": "---\nestimate: 2\n---\n---\narea: Work\n--- \nBody.\n",
+    "unchanged": "---\narea: Work\n--- \nBody.\n",
+    "remove": "---\narea: Work\n--- \nBody.\n"
+  },
+  "tabbed": {
+    "disk": "---\narea: Work\n---\t\nBody.\n",
+    "read": "---\narea: Work\n---\t\nBody.\n",
+    "properties": {
+      "area": "Work"
+    },
+    "add": "---\nestimate: 2\n---\n---\narea: Work\n---\t\nBody.\n",
+    "unchanged": "---\narea: Work\n---\t\nBody.\n",
+    "remove": "---\narea: Work\n---\t\nBody.\n"
+  },
+  "tail": {
+    "disk": "---\narea: Work\n---x\nBody.\n",
+    "read": "---\narea: Work\n---x\nBody.\n",
+    "properties": {
+      "area": "Work"
+    },
+    "add": "---\nestimate: 2\n---\n---\narea: Work\n---x\nBody.\n",
+    "unchanged": "---\narea: Work\n---x\nBody.\n",
+    "remove": "---\narea: Work\n---x\nBody.\n"
+  },
+  "spacedLater": {
+    "disk": "---\narea: Work\n--- \nMiddle.\n---\nEnd.\n",
+    "read": "---\narea: Work\n--- \nMiddle.\n---\nEnd.\n",
+    "properties": {
+      "area": "Work"
+    },
+    "add": "YAMLParseError: Source contains multiple documents; please use YAML.parseAllDocuments() at line 2, column 1:\n\narea: Work\n--- \n^\n",
+    "unchanged": "YAMLParseError: Source contains multiple documents; please use YAML.parseAllDocuments() at line 2, column 1:\n\narea: Work\n--- \n^\n",
+    "remove": "YAMLParseError: Source contains multiple documents; please use YAML.parseAllDocuments() at line 2, column 1:\n\narea: Work\n--- \n^\n"
+  },
+  "openSpaced": {
+    "disk": "--- \narea: Work\n---\nBody.\n",
+    "read": "--- \narea: Work\n---\nBody.\n",
+    "properties": null,
+    "add": "---\nestimate: 2\n---\n--- \narea: Work\n---\nBody.\n",
+    "unchanged": "--- \narea: Work\n---\nBody.\n",
+    "remove": "--- \narea: Work\n---\nBody.\n"
+  },
+  "noFm": {
+    "disk": "Body.\n",
+    "read": "Body.\n",
+    "properties": null,
+    "add": "---\nestimate: 2\n---\nBody.\n",
+    "unchanged": "Body.\n",
+    "remove": "Body.\n"
+  },
+  "empty": {
+    "disk": "---\n---\nBody.\n",
+    "read": "---\n---\nBody.\n",
+    "properties": null,
+    "add": "---\nestimate: 2\n---\nBody.\n",
+    "unchanged": "Body.\n",
+    "remove": "Body.\n"
+  },
+  "unclosed": {
+    "disk": "---\narea: Work\nBody.\n",
+    "read": "---\narea: Work\nBody.\n",
+    "properties": null,
+    "add": "---\nestimate: 2\n---\n---\narea: Work\nBody.\n",
+    "unchanged": "---\narea: Work\nBody.\n",
+    "remove": "---\narea: Work\nBody.\n"
+  },
+  "noEol": {
+    "disk": "---\narea: Work\n---",
+    "read": "---\narea: Work\n---",
+    "properties": {
+      "area": "Work"
+    },
+    "add": "---\narea: Work\nestimate: 2\n---",
+    "unchanged": "---\narea: Work\n---",
+    "remove": ""
+  },
+  "crlfSpaced": {
+    "disk": "---\r\narea: Work\r\n--- \r\nBody.\r\n",
+    "read": "---\r\narea: Work\r\n--- \r\nBody.\r\n",
+    "properties": {
+      "area": "Work"
+    },
+    "add": "---\nestimate: 2\n---\n---\r\narea: Work\r\n--- \r\nBody.\r\n",
+    "unchanged": "---\r\narea: Work\r\n--- \r\nBody.\r\n",
+    "remove": "---\r\narea: Work\r\n--- \r\nBody.\r\n"
+  },
+  "mixed": {
+    "disk": "---\r\narea: Work\n---\r\nBody.\n",
+    "read": "---\r\narea: Work\n---\r\nBody.\n",
+    "properties": {
+      "area": "Work"
+    },
+    "add": "---\r\narea: Work\nestimate: 2\n---\r\nBody.\n",
+    "unchanged": "---\r\narea: Work\n---\r\nBody.\n",
+    "remove": "Body.\n"
+  },
+  "blankFirst": {
+    "disk": "\n---\narea: Work\n---\nBody.\n",
+    "read": "\n---\narea: Work\n---\nBody.\n",
+    "properties": null,
+    "add": "---\nestimate: 2\n---\n\n---\narea: Work\n---\nBody.\n",
+    "unchanged": "\n---\narea: Work\n---\nBody.\n",
+    "remove": "\n---\narea: Work\n---\nBody.\n"
+  },
+  "dots": {
+    "disk": "---\narea: Work\n...\nBody.\n---\nx\n",
+    "read": "---\narea: Work\n...\nBody.\n---\nx\n",
+    "properties": null,
+    "add": "YAMLParseError: Source contains multiple documents; please use YAML.parseAllDocuments() at line 3, column 1:\n\n...\nBody.\n^\n",
+    "unchanged": "YAMLParseError: Source contains multiple documents; please use YAML.parseAllDocuments() at line 3, column 1:\n\n...\nBody.\n^\n",
+    "remove": "YAMLParseError: Source contains multiple documents; please use YAML.parseAllDocuments() at line 3, column 1:\n\n...\nBody.\n^\n"
+  }
+}
