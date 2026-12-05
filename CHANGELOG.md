@@ -1,5 +1,60 @@
 # Changelog
 
+## [0.8.1](https://github.com/stavarengo/folia-kanban/compare/0.8.0...0.8.1) (2026-12-05)
+
+### Bug Fixes
+
+* ask linked cards before a new description can make a retitle a rename ([66527ab](https://github.com/stavarengo/folia-kanban/commit/66527ab436275e3dc1be9ad83347751930b49bf7))
+* ask the other notes a change writes before its first write ([ebe32a3](https://github.com/stavarengo/folia-kanban/commit/ebe32a3634a1e449f5f9e4ac62573e668f23a9a9))
+* call a checklist line a subtask wherever the board shows it ([720a560](https://github.com/stavarengo/folia-kanban/commit/720a560c573fb77abd537b4d13fede620752b26e))
+* draw a description that opens with a dividing line ([05ff5b7](https://github.com/stavarengo/folia-kanban/commit/05ff5b7409111646b4a7cc7bd9d43207a1356897))
+* judge a retitle on the card as the call's description leaves it ([f8ee5f5](https://github.com/stavarengo/folia-kanban/commit/f8ee5f5895dcad454890cb1cd46235cacf3350cc))
+* judge the name a card's file is written under ([1ab6fd1](https://github.com/stavarengo/folia-kanban/commit/1ab6fd173ea11bc08ed27695669d8209c120b42a))
+* keep a card titled _context a card ([5b3f766](https://github.com/stavarengo/folia-kanban/commit/5b3f76600822b08f7da237cbba943bb8ac15205b))
+* keep text that opens with a dividing line text, closed or not ([54aab65](https://github.com/stavarengo/folia-kanban/commit/54aab65ecc100005ce2d6a226a2606bba48d3a5c))
+* keep text written into a note from becoming properties ([05b0a32](https://github.com/stavarengo/folia-kanban/commit/05b0a32c94edb2f446bc7b779075c1d223b820ee))
+* leave a board's note out of every board's cards ([15346ac](https://github.com/stavarengo/folia-kanban/commit/15346acdd5586a546ff8ce0fb0de3b9722c64d07))
+* leave alone a note Obsidian reads one way and saves another ([9705944](https://github.com/stavarengo/folia-kanban/commit/97059440beb65551d4a7503e2f42e423e9b63933))
+* make no card folder for a card that cannot be named ([2f83e97](https://github.com/stavarengo/folia-kanban/commit/2f83e9749017e5c00b42d88407f8ac55fafe872a))
+* match a moved line's card by its own key only ([55952a9](https://github.com/stavarengo/folia-kanban/commit/55952a941a085977c5f9371df6c224569605b94c))
+* point a replaced token that missed the clipboard at the Agent token row ([e57f6c5](https://github.com/stavarengo/folia-kanban/commit/e57f6c503ab6ed49ec0761e7d64afd8752dc80c2))
+* refuse a priority that is not one line before anything is written ([794da0d](https://github.com/stavarengo/folia-kanban/commit/794da0d29e37d3c0b51189f761d19ec450f9cc5c))
+* refuse every board setting in card properties ([68af51f](https://github.com/stavarengo/folia-kanban/commit/68af51fd4fe090ce457556f33fd840ec90c0328d))
+* save due dates when entry is complete ([d333933](https://github.com/stavarengo/folia-kanban/commit/d333933addd1ad6f2babcbb2f8f9df2ef438839d))
+* say in the get_board description which order its cards come in ([ea554d7](https://github.com/stavarengo/folia-kanban/commit/ea554d79d19a2fb7f59068c4462373d18d96dd45))
+* say to repeat the repair when a note's mark comes back ([d6c4088](https://github.com/stavarengo/folia-kanban/commit/d6c4088edaed9b44ab29e8490b3e2f66dfc094ac))
+* skip nested subcards during keyboard moves ([dff74bd](https://github.com/stavarengo/folia-kanban/commit/dff74bd00e7bbc100026d9ca9a420eb537438d28))
+* take a tick the line already has on a card that cannot be written ([4324a3a](https://github.com/stavarengo/folia-kanban/commit/4324a3a4895c23ce2b5df73f6c2520c3591c9df7))
+* tell a board's note apart by its text as well ([d18aefc](https://github.com/stavarengo/folia-kanban/commit/d18aefcafc29ccd8bf542703cd1b046f4a8d8ef6))
+* tell a person to wait for Obsidian's save when mending a note ([0e75bad](https://github.com/stavarengo/folia-kanban/commit/0e75bad38f24c1f8a43d44df1a8230a323096c56))
+* word the agent-access settings for people who do not know what MCP is ([bf3161d](https://github.com/stavarengo/folia-kanban/commit/bf3161d0ff7e9741fff2dc343264b906871b1a70))
+
+### Documentation
+
+* quote the reworded subtask and AI assistant labels ([d71c2a9](https://github.com/stavarengo/folia-kanban/commit/d71c2a9ee675c2d52e8f2f64d65fb0f5333e4dd7))
+* retake the screenshots that show the reworded labels ([6b010bb](https://github.com/stavarengo/folia-kanban/commit/6b010bbd5dff4d1d15cf5e27e7fbb6fdcc35b33b))
+* say what a tool checks before its first write, and what it follows ([6c7afb8](https://github.com/stavarengo/folia-kanban/commit/6c7afb81d3f8b08d03075a0c1fa07d3eeeb3b8ff))
+* say what agent access keeps out of reach ([700f6ec](https://github.com/stavarengo/folia-kanban/commit/700f6ecacbe3528436af9698882896af68eb109c))
+* say what an assistant reaches, and which notes no tool writes ([f0286ea](https://github.com/stavarengo/folia-kanban/commit/f0286ea09fe21c518a783781da886bdfa0f875e7))
+* say which links a tool follows and what a description reads back as ([c291d87](https://github.com/stavarengo/folia-kanban/commit/c291d875f6bb0dd6fd29df8e22f9ddfb0fa26930))
+* say which notes an assistant reaches ([379f563](https://github.com/stavarengo/folia-kanban/commit/379f56399cfc590773497a6d005c8f9c458daeff))
+* teach the board through its interface, not its syntax ([ac006de](https://github.com/stavarengo/folia-kanban/commit/ac006def47eda8df82f7f3048431b7c2c7950a25))
+
+### Tests
+
+* check over generated calls what agent access reaches ([d4dcc73](https://github.com/stavarengo/folia-kanban/commit/d4dcc73a79dfbbef1411633b26d2f92aff4c47f9))
+* generate a title sent with a description, awkward priorities and repeated ticks ([7f57670](https://github.com/stavarengo/folia-kanban/commit/7f57670970e28df1117f9e28d41232b883bbf220))
+* hold a refused call to an unchanged vault ([e55ecd1](https://github.com/stavarengo/folia-kanban/commit/e55ecd1db7859b706991c3f52a83845a4cf8bf4a))
+* hold the tool reference's sentences on moves and ticks to the code ([f9cf5f9](https://github.com/stavarengo/folia-kanban/commit/f9cf5f92f9154708bd59672c165297418e4bac6a))
+* print the generated calls' tallies when asked ([0536ef6](https://github.com/stavarengo/folia-kanban/commit/0536ef655d358f3f7348c83ebe8afed9348020bd))
+* widen the generated calls to the notes, titles and edits they missed ([bb24e09](https://github.com/stavarengo/folia-kanban/commit/bb24e09c02434a3104e6c1218211a3cded91ce1a))
+
+### Build & Tooling
+
+* judge an imported write by where it is declared ([e5e619a](https://github.com/stavarengo/folia-kanban/commit/e5e619aa3e44f37467239eb72f36f20eaa41705c))
+* refuse note writes outside the writer by their declaring type ([687d9fa](https://github.com/stavarengo/folia-kanban/commit/687d9fa3a2ccf549f90328e80f72c1b35ab3da1a))
+* refuse note writes through more ways of reaching them ([18b1a91](https://github.com/stavarengo/folia-kanban/commit/18b1a91631372dbfeee7bfa75091930efe6485ff))
+
 ## [0.8.0](https://github.com/stavarengo/folia-kanban/compare/0.7.0...0.8.0) (2026-11-17)
 
 ### ⚠ BREAKING CHANGES
