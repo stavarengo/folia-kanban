@@ -1,5 +1,6 @@
 import type { App } from "obsidian";
 import { Component, MarkdownRenderer } from "obsidian";
+import { joinBody } from "../model/card";
 
 /** The repository's `renderMarkdown`: render into `el`, and hand back the cleanup that undoes it. */
 export function renderMarkdown(
@@ -17,7 +18,11 @@ export function renderMarkdown(
   const c = new Component();
   c.load();
   const tmp = el.cloneNode(false) as HTMLElement;
-  void MarkdownRenderer.render(app, markdown, tmp, sourcePath, c)
+  // What is drawn here is a card's text, never a note's properties, but Obsidian's renderer takes a
+  // `---` block at the very top of what it is handed for properties and draws none of it. Handed
+  // over as the note keeps such text, one line down, it is drawn as written: the text as a body
+  // written into an empty note.
+  void MarkdownRenderer.render(app, joinBody("", markdown, ""), tmp, sourcePath, c)
     .then(() => {
       if (cancelled) return;
       el.replaceChildren(...tmp.childNodes);

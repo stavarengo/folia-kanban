@@ -2442,6 +2442,19 @@ describe("the rest of the vault surface", () => {
     cleanup();
   });
 
+  // Obsidian's renderer takes a `---` block at the very top of what it is handed for a note's
+  // properties, and draws nothing of it. A description that opens with a dividing line is text.
+  it("hands a description that opens with a dividing line over as text, not as properties", () => {
+    const { repo } = setup();
+    const el = document.createElement("div");
+
+    const cleanup = repo.renderMarkdown(el, "---\nBetween.\n---\nAfter.", "basic/Cards/One.md");
+
+    expect(MarkdownRenderer.pending.at(-1)?.markdown).toBe("\n---\nBetween.\n---\nAfter.");
+    cleanup();
+    MarkdownRenderer.finishAll();
+  });
+
   it("signs a comment with the live user name and honours the live history scope", async () => {
     const app = new FakeApp();
     app.vault.addFile("basic/Board.md", note(DEFAULT_CONFIG));
