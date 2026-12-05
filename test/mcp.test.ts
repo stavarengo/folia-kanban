@@ -1590,14 +1590,22 @@ describe("what a connected assistant can make a board read", () => {
       expect(read.frontmatter).toMatchObject({ status: "todo", assignee: "rafa" });
       await call(host, "update_card", { board: A, card, properties: { assignee: "rafa" } });
       expect(app.vault.text(card)).toBe(shaped(CARD));
-      // A priority the card already has is nothing to write either, on the card or the board.
-      const urgent = shaped(CARD.replace("status: todo", "status: todo\npriority: high"));
+      // A priority or a due date the card already has is nothing to write either, on the card or
+      // the board.
+      const urgent = shaped(
+        CARD.replace("status: todo", "status: todo\npriority: high\ndue: 2026-12-24"),
+      );
       app.vault.addFile(card, urgent);
       app.vault.addFile(A, BOARD_A.replace("---\n", "---\npriorities:\n  - high\n"));
-      await call(host, "update_card", { board: A, card, priority: "high" });
+      await call(host, "update_card", { board: A, card, priority: "high", due: "2026-12-24" });
       expect(app.vault.text(card)).toBe(urgent);
-      // Nor is the title it has, a due date it has not got to lose, or the column it stands in.
-      await call(host, "update_card", { board: A, card, title: "Odd card", due: null });
+      // Nor is the title it has, a property it has not got to lose, or the column it stands in.
+      await call(host, "update_card", {
+        board: A,
+        card,
+        title: "Odd card",
+        properties: { area: null },
+      });
       await call(host, "move_card", { board: A, card, column: "todo" });
       expect(app.vault.text(card)).toBe(urgent);
     },
@@ -1625,6 +1633,18 @@ describe("what a connected assistant can make a board read", () => {
       expect(app.vault.text(card)).toBe(text);
     },
   );
+
+  it("refuses a description sent back as it was read on a card with lone carriage returns, whose line endings it would change", async () => {
+    const { app, host } = vault();
+    const card = "Work/Cards/Odd card.md";
+    const text = "---\nstatus: todo\n---\nOne\rTwo\n";
+    app.vault.addFile(card, text);
+    const read = (await call(host, "get_card", { board: A, card })) as { description: string };
+    await expect(
+      call(host, "update_card", { board: A, card, description: read.description }),
+    ).rejects.toThrow(/old-style line endings/);
+    expect(app.vault.text(card)).toBe(text);
+  });
 
   it("refuses a repeated tick that still has a claim to move on a card that cannot be written", async () => {
     const { app, host } = vault();
@@ -2456,6 +2476,116 @@ describe("ticking a checklist line that names a child note", () => {
       done: false,
     });
     expect((await repo.loadBoard()).cards["Tasks/Child.md"]?.frontmatter.status).not.toBe("done");
+  });
+});
+
+// docs/mcp.md says which moves and which ticks leave a card's note as it is, and which give a
+// card a column of its own. These hold it to that, on the plugin's own vault host.
+describe("the moves and ticks that leave a card's note as it is", () => {
+  const board = "Work/Board.md";
+  const at = (name: string) => `Work/Cards/${name}.md`;
+
+  function cards(notes: Record<string, string>) {
+    const app = new FakeApp();
+    app.vault.addFile(
+      board,
+      "---\nfolia-board: true\ncard-folder: ./Cards\ncolumns: [todo, doing, done]\n---\n",
+    );
+    for (const [name, text] of Object.entries(notes)) app.vault.addFile(at(name), text);
+    const host = vaultBoardHost({
+      app: app as unknown as App,
+      getSettings: () => DEFAULT_SETTINGS,
+    });
+    return { app, host };
+  }
+
+  it("leaves the note as it is on a move to the column its own status names", async () => {
+    const stated = "---\nstatus: doing\norder: 1\n---\nBody.\n";
+    const { app, host } = cards({
+      First: stated,
+      Second: "---\nstatus: doing\norder: 2\n---\nBody.\n",
+    });
+    await call(host, "move_card", { board, card: at("First"), column: "doing" });
+    await call(host, "move_card", { board, card: at("First"), column: "doing", position: 0 });
+    expect(app.vault.text(at("First"))).toBe(stated);
+    // Another slot is a move like any other.
+    await call(host, "move_card", { board, card: at("First"), column: "doing", position: 1 });
+    expect(app.vault.text(at("First"))).not.toBe(stated);
+  });
+
+  it.each([
+    ["has no status", "Body.\n"],
+    ["names a column the board has not got", "---\nstatus: archived\n---\nBody.\n"],
+  ])("gives a card that %s the column it only appeared in", async (_, text) => {
+    const { app, host } = cards({ Loose: text });
+    const shown = (await call(host, "get_card", { board, card: at("Loose") })) as {
+      column: string;
+    };
+    expect(shown.column).toBe("todo");
+    await call(host, "move_card", { board, card: at("Loose"), column: "todo" });
+    app.metadataCache.catchUp(at("Loose"));
+    expect(app.vault.frontmatter(at("Loose"))).toMatchObject({ status: "todo", order: 0 });
+    expect(app.vault.text(at("Loose"))).toMatch(/## History\n- .*Moved from .* to Todo\n$/);
+  });
+
+  it("gives a card drawn inside its parent a status of its own on a move to its parent's column", async () => {
+    const { app, host } = cards({
+      Parent: "---\nstatus: doing\n---\n## Subtasks\n- [ ] [[Child]]\n",
+      Child: "Body.\n",
+    });
+    await call(host, "move_card", { board, card: at("Child"), column: "doing" });
+    app.metadataCache.catchUp(at("Child"));
+    expect(app.vault.frontmatter(at("Child"))).toMatchObject({ status: "doing" });
+  });
+
+  it("still ticks a parent's box that is out of step when the card already stands in the done column", async () => {
+    const finished = "---\nstatus: done\n---\nBody.\n";
+    const { app, host } = cards({
+      Parent: "---\nstatus: todo\n---\n## Subtasks\n- [ ] [[Finished]]\n",
+      Finished: finished,
+    });
+    await call(host, "move_card", { board, card: at("Finished"), column: "done" });
+    expect(app.vault.text(at("Finished"))).toBe(finished);
+    expect(app.vault.text(at("Parent"))).toContain("- [x] [[Finished]]");
+  });
+
+  it.each([true, false])(
+    "leaves a linked card with no status of its own where it is when its line is set to done: %s",
+    async (done) => {
+      const { app, host } = cards({
+        Parent: `---\nstatus: doing\n---\n## Subtasks\n- [${done ? " " : "x"}] [[Child]]\n`,
+        Child: "Body.\n",
+      });
+      await call(host, "set_subtask_done", {
+        board,
+        card: at("Parent"),
+        index: 0,
+        text: "[[Child]]",
+        done,
+      });
+      expect(app.vault.text(at("Parent"))).toContain(`- [${done ? "x" : " "}] [[Child]]`);
+      expect(app.vault.text(at("Child"))).toBe("Body.\n");
+      const shown = (await call(host, "get_card", { board, card: at("Child") })) as {
+        column: string;
+      };
+      expect(shown.column).toBe("doing");
+    },
+  );
+
+  it("takes a linked card's status away when its line is unticked while it stands in the done column", async () => {
+    const { app, host } = cards({
+      Parent: "---\nstatus: doing\n---\n## Subtasks\n- [x] [[Child]]\n",
+      Child: "---\nstatus: done\n---\nBody.\n",
+    });
+    await call(host, "set_subtask_done", {
+      board,
+      card: at("Parent"),
+      index: 0,
+      text: "[[Child]]",
+      done: false,
+    });
+    app.metadataCache.catchUp(at("Child"));
+    expect(app.vault.frontmatter(at("Child"))).not.toHaveProperty("status");
   });
 });
 
