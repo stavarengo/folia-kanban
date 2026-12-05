@@ -85,7 +85,7 @@ export async function createCardNote(
     throw unwritten(app, e);
   });
   try {
-    await app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+    await writer.processFrontMatter(file.path, (fm) => {
       fm["type"] = "task";
       fm["status"] = card.status;
       fm["created"] = dateOnly();

@@ -1,5 +1,5 @@
 import { parseYaml } from "obsidian";
-import { frontmatterRecord, frontmatterYaml } from "../model/card";
+import { frontmatterRecord, frontmatterYaml } from "../model/noteProperties";
 import { DataCorruptionError } from "../model/schemas";
 
 /** A note's frontmatter, parsed by Obsidian's own YAML parser: `{}` when there is none. */

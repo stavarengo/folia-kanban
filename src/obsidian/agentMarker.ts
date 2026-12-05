@@ -28,8 +28,7 @@ export async function claimMarker(
     statusOf(fm) === claim.column && !agentRunOf(fm).present;
   if (!may(await freshFrontmatter(app, file))) return false;
   let wrote = false;
-  writer.markWrite(file.path);
-  await app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+  await writer.processFrontMatter(file.path, (fm) => {
     if (!may(fm)) return;
     fm[AGENT_RUN_KEY] = { id: claim.id, started: stamp(), column: claim.column };
     wrote = true;
@@ -62,8 +61,7 @@ export async function clearMarker(
     sameMarker(fm[AGENT_RUN_KEY], clear.marker) && clear.stale(statusOf(fm));
   if (!holds(await freshFrontmatter(app, file))) return false;
   let cleared = false;
-  writer.markWrite(file.path);
-  await app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+  await writer.processFrontMatter(file.path, (fm) => {
     if (!holds(fm)) return;
     delete fm[AGENT_RUN_KEY];
     cleared = true;

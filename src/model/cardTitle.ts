@@ -3,7 +3,8 @@
 // link, a character a file name refuses, a name already taken, a title too long — is kept whole in
 // the `title` frontmatter key, beside a file named with the text that could be kept.
 
-import { SECTION, joinBody, splitFrontmatter } from "./card";
+import { SECTION } from "./card";
+import { joinBody, splitFrontmatter } from "./noteProperties";
 import { fencedLines } from "./fences";
 import { BARE_URL_SOURCE } from "./titleMarkdown";
 import type { CardFrontmatter, TitleMode, TitleSource } from "./types";
@@ -313,7 +314,7 @@ export function retitleHeading(text: string, from: string, to: string): HeadingR
   const readBack = firstHeading(written);
   if (readBack === null || readBack.line !== heading.line || !sameTitle(readBack.text, wanted))
     return { refused: "unreadable", readsAs: headingText(readBack) };
-  return { text: joinBody(fmText, written, text) };
+  return { text: joinBody(fmText, written) };
 }
 
 const folded = (s: string) => normalizeTitle(s).toLowerCase();
@@ -337,5 +338,5 @@ export function withoutRepeatedHeading(text: string, title: string): string | nu
   let end = at + 1;
   while (end < lines.length && blank(end)) end++;
   lines.splice(at, end - at);
-  return joinBody(fmText, lines.join("\n"), text);
+  return joinBody(fmText, lines.join("\n"));
 }

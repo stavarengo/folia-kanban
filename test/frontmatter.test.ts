@@ -1,17 +1,13 @@
 import { describe, expect, it } from "vitest";
-import {
-  addTodo,
-  frontmatterYaml,
-  parseSubtasks,
-  setDescription,
-  splitFrontmatter,
-} from "../src/model/card";
+import { addTodo, parseSubtasks, setDescription } from "../src/model/card";
+import { frontmatterYaml, splitFrontmatter } from "../src/model/noteProperties";
 import { ContextFrontmatterSchema, decode } from "../src/model/schemas";
 import { parseFrontmatter } from "../src/obsidian/frontmatter";
-import { obsidianReader } from "./obsidianFake";
+import { decoded, obsidianReader } from "./obsidianFake";
 
 // The model splits where Obsidian's metadata reader does, since that reader is where the
-// properties Folia shows come from; `obsidianReader` is a copy of its rule.
+// properties Folia shows come from; `obsidianReader` is a copy of its rule. The model is handed a
+// note as it is on disk (inside `vault.process`), the reader as a read hands it over (`decoded`).
 /** The model's split, in the reader's terms: its YAML without the last line ending, and where its closing `---` ends. */
 function modelSplit(raw: string): { yaml: string; end: number } | null {
   const yaml = frontmatterYaml(raw);
@@ -19,10 +15,12 @@ function modelSplit(raw: string): { yaml: string; end: number } | null {
   const closeEnd = splitFrontmatter(raw).fmText.replace(/\r?\n?$/, "").length;
   const normalize = (s: string) => s.replace(/\r\n|\r/g, "\n");
   return {
-    yaml: normalize(yaml).replace(/\n$/, ""),
-    end: normalize(raw.slice(0, closeEnd)).length,
+    yaml: yaml.replace(/\n$/, ""),
+    end: normalize(raw.slice(0, closeEnd).replace(/^\uFEFF+/, "")).length,
   };
 }
+
+const reader = (raw: string) => obsidianReader(decoded(raw));
 
 describe("the model splits frontmatter where Obsidian's metadata reader does", () => {
   it.each([
@@ -35,20 +33,29 @@ describe("the model splits frontmatter where Obsidian's metadata reader does", (
     ["empty block at end of file", "---\n---"],
     ["empty block, then a thematic break", "---\n---\nbody\n---\nmore"],
     ["no closing fence", "---\na: 1\nbody"],
-    ["byte order mark before the opening fence", "﻿---\na: 1\n---\nbody"],
+    ["byte order mark before the opening fence", "\uFEFF---\na: 1\n---\nbody"],
+    ["two byte order marks before the opening fence", "\uFEFF\uFEFF---\na: 1\n---\nbody"],
+    ["three byte order marks before the opening fence", "\uFEFF\uFEFF\uFEFF---\na: 1\n---\nbody"],
+    ["lone carriage returns", "---\ra: 1\r---\rbody"],
+    ["a lone carriage return closing a CRLF block", "---\r\na: 1\r---\r\nbody"],
+    ["a blank line before the opening fence", "\n---\na: 1\n---\nbody"],
   ])("%s", (_, text) => {
-    expect(modelSplit(text)).toEqual(obsidianReader(text));
+    expect(modelSplit(text)).toEqual(reader(text));
   });
 
-  it("agrees with the reader on 20,000 random notes with LF and CRLF line endings", () => {
-    const pieces = ["---", "-", "\n", "\r\n", " ", "a: 1", "x", "\n---", "\r\n---", "\n--- "];
+  it("agrees with the reader on 20,000 random notes, byte order marks and all three line endings", () => {
+    const pieces = [
+      ...["---", "-", "\n", "\r\n", "\r", " ", "a: 1", "x", "\uFEFF"],
+      ...["\n---", "\r\n---", "\r---", "\n--- "],
+    ];
     let seed = 95;
     const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const opening = ["---\n", "---\r\n", "---\r", "\uFEFF---\n", "\uFEFF\uFEFF---\r\n"];
     for (let i = 0; i < 20_000; i++) {
-      let text = random() < 0.8 ? "---\n" : "";
+      let text = random() < 0.8 ? (opening[Math.floor(random() * opening.length)] ?? "") : "";
       const n = 1 + Math.floor(random() * 12);
       for (let j = 0; j < n; j++) text += pieces[Math.floor(random() * pieces.length)] ?? "";
-      expect(modelSplit(text), JSON.stringify(text)).toEqual(obsidianReader(text));
+      expect(modelSplit(text), JSON.stringify(text)).toEqual(reader(text));
     }
   });
 

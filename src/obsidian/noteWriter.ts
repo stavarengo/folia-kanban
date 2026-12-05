@@ -2,6 +2,7 @@ import type { App, TFile } from "obsidian";
 import type { LineDrift, LineRef, RelationType, SubtaskRef } from "../model/types";
 import { staleLine } from "../model/repo";
 import { commentDrift, subtaskDrift } from "../model/card";
+import { bodyWritten, propertyWriteReachesBody } from "../model/noteProperties";
 import { DataCorruptionError } from "../model/schemas";
 import { parseFrontmatter, sameValue } from "./frontmatter";
 
@@ -84,15 +85,11 @@ export class NoteWriter {
     const seen = await this.currentFrontmatter(path);
     if (differing(seen).length === 0) return { changed: [], before: seen ?? {} };
     const result: FrontmatterWrite = { changed: [], before: {} };
-    this.markWrite(path);
-    await this.app.fileManager.processFrontMatter(
-      this.file(path),
-      (fm: Record<string, unknown>) => {
-        result.before = { ...fm };
-        result.changed = differing(fm);
-        for (const [k, v] of Object.entries(patch)) fm[k] = v;
-      },
-    );
+    await this.processFrontMatter(path, (fm) => {
+      result.before = { ...fm };
+      result.changed = differing(fm);
+      for (const [k, v] of Object.entries(patch)) fm[k] = v;
+    });
     return result;
   }
 
@@ -105,15 +102,11 @@ export class NoteWriter {
     const seen = await this.currentFrontmatter(path);
     if (seen !== null && !(key in seen)) return { removed: false, before: seen };
     const result = { removed: false, before: {} as Record<string, unknown> };
-    this.markWrite(path);
-    await this.app.fileManager.processFrontMatter(
-      this.file(path),
-      (fm: Record<string, unknown>) => {
-        result.before = { ...fm };
-        result.removed = key in fm;
-        delete fm[key];
-      },
-    );
+    await this.processFrontMatter(path, (fm) => {
+      result.before = { ...fm };
+      result.removed = key in fm;
+      delete fm[key];
+    });
     return result;
   }
 
@@ -135,18 +128,14 @@ export class NoteWriter {
     if (seen !== null && stays(seen, rewrite(seen[key])))
       return { changed: false, before: seen[key] };
     const result: { changed: boolean; before: unknown } = { changed: false, before: undefined };
-    this.markWrite(path);
-    await this.app.fileManager.processFrontMatter(
-      this.file(path),
-      (fm: Record<string, unknown>) => {
-        result.before = fm[key];
-        const next = rewrite(fm[key]);
-        if (stays(fm, next)) return;
-        if (next === undefined) delete fm[key];
-        else fm[key] = next;
-        result.changed = true;
-      },
-    );
+    await this.processFrontMatter(path, (fm) => {
+      result.before = fm[key];
+      const next = rewrite(fm[key]);
+      if (stays(fm, next)) return;
+      if (next === undefined) delete fm[key];
+      else fm[key] = next;
+      result.changed = true;
+    });
     return result;
   }
 
@@ -155,19 +144,56 @@ export class NoteWriter {
    * back as it is, nothing is written. `fn` is run once on a fresh read to decide that, and again
    * inside `process`, on the text the write is actually made on — so it must be a pure function of
    * the text it is given.
+   *
+   * Whatever `fn` makes of the text is held to `bodyWritten`: the note's properties stay as they
+   * were, in both of the readings Obsidian makes of them, and the body is set where it cannot become
+   * properties. A write that would change them is not made, and refused once `process` returns.
    */
   async editBody(path: string, fn: (text: string) => string): Promise<boolean> {
     const file = this.file(path);
+    let refused = false;
+    const write = (text: string): string => {
+      const next = bodyWritten(text, fn(text));
+      refused = next === null;
+      return next ?? text;
+    };
     const now = await this.app.vault.read(file);
-    if (fn(now) === now) return false;
     let changed = false;
+    if (write(now) !== now) {
+      this.markWrite(path);
+      await this.app.vault.process(file, (t) => {
+        const next = write(t);
+        changed = next !== t;
+        return next;
+      });
+    }
+    if (!refused) return changed;
+    this.forgetWrite(path);
+    throw new Error(
+      `${path} was left as it was: writing that text would also have changed the note's properties. That happens when the line that closes them starts with \`---\` but is not exactly \`---\`; make it exactly \`---\` and try again.`,
+    );
+  }
+
+  /**
+   * Write a note's properties through Obsidian's `processFrontMatter`, the one way the plugin
+   * writes them. Before it runs, the body is set where a body write sets it (`editBody`), so taking
+   * the last property away leaves text, never a block of properties nobody wrote as such. A note
+   * whose properties Obsidian would rewrite as running on past the line that ends them on screen
+   * is refused: the text in between would come back as properties.
+   */
+  async processFrontMatter(
+    path: string,
+    fn: (frontmatter: Record<string, unknown>) => void,
+  ): Promise<void> {
+    const file = this.file(path);
+    if (propertyWriteReachesBody(await this.app.vault.read(file))) {
+      throw new Error(
+        `${path} was left as it was: Obsidian would have written its properties as running on past the line that closes them, which starts with \`---\` but is not exactly \`---\`, and the text in between would have become properties. Make that line exactly \`---\` and try again.`,
+      );
+    }
+    await this.editBody(path, (text) => text);
     this.markWrite(path);
-    await this.app.vault.process(file, (t) => {
-      const next = fn(t);
-      changed = next !== t;
-      return next;
-    });
-    return changed;
+    await this.app.fileManager.processFrontMatter(file, fn);
   }
 
   /**
@@ -215,19 +241,15 @@ export class NoteWriter {
     const fm = await this.currentFrontmatter(path);
     if (fm !== null && rewrite(fm) === null) return false;
     let changed = false;
-    this.markWrite(path);
-    await this.app.fileManager.processFrontMatter(
-      this.file(path),
-      (fm: Record<string, unknown>) => {
-        const next = rewrite(fm);
-        if (next === null) return;
-        // An empty list means the card declares no such relationship any more, so the key goes
-        // with it — the note is left as if it had never had one, not carrying a `blocks: []`.
-        if (next.length === 0) delete fm[type];
-        else fm[type] = next;
-        changed = true;
-      },
-    );
+    await this.processFrontMatter(path, (fm) => {
+      const next = rewrite(fm);
+      if (next === null) return;
+      // An empty list means the card declares no such relationship any more, so the key goes
+      // with it — the note is left as if it had never had one, not carrying a `blocks: []`.
+      if (next.length === 0) delete fm[type];
+      else fm[type] = next;
+      changed = true;
+    });
     return changed;
   }
 }

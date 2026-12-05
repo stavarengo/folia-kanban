@@ -389,12 +389,22 @@ class Events {
 }
 
 /**
+ * The text `vault.read` and `vault.cachedRead` hand back for what a note holds on disk: one
+ * leading byte-order mark dropped, and only one (measured on Obsidian 1.12.7 and 1.15.1). The text
+ * `vault.process` hands its callback is what the note holds, mark included.
+ */
+export function decoded(disk: string): string {
+  return disk.replace(/^\uFEFF/, "");
+}
+
+/**
  * Obsidian's metadata reader's frontmatter rule, copied from the Markdown tokenizer in its worker
- * (the same in 1.10.6, 1.12.7 and 1.13.7). It first turns every line ending into `\n`, so `end`,
+ * (the same in 1.10.6, 1.12.7 and 1.13.7), on the text a read hands it. It drops one more leading
+ * byte-order mark (measured on 1.12.7 and 1.15.1) and turns every line ending into `\n`, so `end`,
  * just past the closing `---`, is an offset in that text.
  */
 export function obsidianReader(raw: string): { yaml: string; end: number } | null {
-  const n = raw.replace(/\r\n|\r/g, "\n");
+  const n = raw.replace(/^\uFEFF/, "").replace(/\r\n|\r/g, "\n");
   if (n.slice(0, 3) !== "---" || n.charAt(3) !== "\n") return null;
   let i = n.indexOf("---", 3);
   while (i !== -1 && n.charAt(i - 1) !== "\n") i = n.indexOf("---", i + 3);
@@ -410,7 +420,10 @@ function asFields(yaml: string): Record<string, unknown> {
 
 // `processFrontMatter` splits by `getFrontMatterInfo`, which is stricter than the metadata reader
 // the model follows: its closing line must be exactly `---`, and a note it sees no block in gets a
-// new block on top. Kept separate so the suite sees that disagreement as Obsidian has it.
+// new block on top. Kept separate so the suite sees that disagreement as Obsidian has it. Measured
+// on 1.12.7 and 1.15.1: it works on the text with its byte-order mark, so a block after one gets a
+// new block on top, as does one with lone carriage returns, and taking the last key away removes
+// exactly the block and leaves every byte after it.
 const WRITER_FRONTMATTER = /^---\r?\n((?:[\s\S]*?\n)??)---(?:\r?\n|$)/;
 
 function splitNote(text: string): { fm: Record<string, unknown>; body: string } {
@@ -545,7 +558,7 @@ export class FakeVault extends Events {
 
   cachedRead(file: TFile): Promise<string> {
     this.reads.push(file.path);
-    return Promise.resolve(this.texts.get(file.path) ?? "");
+    return Promise.resolve(decoded(this.texts.get(file.path) ?? ""));
   }
 
   /**
@@ -554,7 +567,7 @@ export class FakeVault extends Events {
    * the file, and anything deciding a write must not be fooled by that.
    */
   read(file: TFile): Promise<string> {
-    return Promise.resolve(this.texts.get(file.path) ?? "");
+    return Promise.resolve(decoded(this.texts.get(file.path) ?? ""));
   }
 
   async process(file: TFile, fn: (text: string) => string): Promise<string> {
@@ -619,7 +632,7 @@ export class FakeVault extends Events {
 
   /** What the metadata cache holds: the block by Obsidian's reader, not by the model under test. */
   frontmatter(path: string): Record<string, unknown> {
-    return asFields(obsidianReader(this.texts.get(path) ?? "")?.yaml ?? "");
+    return asFields(obsidianReader(decoded(this.texts.get(path) ?? ""))?.yaml ?? "");
   }
 
   writeFrontmatter(path: string, fn: (fm: Record<string, unknown>) => void): void {

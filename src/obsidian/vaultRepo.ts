@@ -366,8 +366,7 @@ export class VaultRepository implements CardRepository {
     );
     if (mergePriorities(current, values) === null) return;
 
-    this.writer.markWrite(this.boardPath);
-    await this.app.fileManager.processFrontMatter(boardFile, (fm: Record<string, unknown>) => {
+    await this.writer.processFrontMatter(this.boardPath, (fm) => {
       // Merge again, now against the note as it is INSIDE the write rather than the snapshot read
       // above: that is what makes a second edit landing mid-reload additive rather than a clobber.
       const merged = mergePriorities(normalizePriorities(fm["priorities"]), values);

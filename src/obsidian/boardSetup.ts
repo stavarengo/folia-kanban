@@ -10,6 +10,7 @@ import {
 } from "./boardNote";
 import { pathTaken } from "./pathTaken";
 import type { BoardTabs } from "./boardTabs";
+import { NoteWriter } from "./noteWriter";
 
 export class BoardSetup {
   constructor(
@@ -136,7 +137,7 @@ export class BoardSetup {
 
     const cards = cardFolderFor(file.parent?.path ?? "", pathTaken(this.app.vault));
     let ownFolder = false;
-    await this.app.fileManager.processFrontMatter(file, (frontmatter: Record<string, unknown>) => {
+    await new NoteWriter(this.app).processFrontMatter(file.path, (frontmatter) => {
       ownFolder = applyBoardFrontmatter(frontmatter, cards.property);
     });
     // A board opens fine without the folder — the first card creates it — so a failure here is a

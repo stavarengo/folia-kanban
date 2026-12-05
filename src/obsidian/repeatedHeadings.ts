@@ -11,6 +11,7 @@ import type { BoardTabs } from "./boardTabs";
 import { cardFilesIn } from "./cardNotes";
 import { boardNotice, confirmAction } from "./dialogs";
 import { parseFrontmatter } from "./frontmatter";
+import { NoteWriter } from "./noteWriter";
 
 export const REMOVE_REPEATED_HEADINGS_COMMAND_NAME = "Remove headings that repeat the card title";
 
@@ -66,15 +67,12 @@ async function removeFrom(
 ): Promise<{ changed: number; failed: string[] }> {
   let changed = 0;
   const failed: string[] = [];
+  // Its own writer, not the board's: the board is meant to see these writes and draw them.
+  const writer = new NoteWriter(app);
   for (const file of files) {
     try {
-      let removed = false;
-      await app.vault.process(file, (text) => {
-        const next = cleaned(text, file.basename, titleMode);
-        removed = next !== null;
-        return next ?? text;
-      });
-      if (removed) changed++;
+      const write = (text: string) => cleaned(text, file.basename, titleMode) ?? text;
+      if (await writer.editBody(file.path, write)) changed++;
     } catch {
       failed.push(file.path);
     }

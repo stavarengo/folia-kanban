@@ -4,7 +4,6 @@ import path from "node:path";
 import {
   parseBody,
   parseSubtasks,
-  splitFrontmatter,
   appendComment,
   appendHistory,
   addTodo,
@@ -23,6 +22,7 @@ import {
   commentDrift,
   SECTION,
 } from "../src/model/card";
+import { splitFrontmatter } from "../src/model/noteProperties";
 import { parseFrontmatter } from "../src/obsidian/frontmatter";
 import { historyAllows } from "../src/model/history";
 import type { LineRef } from "../src/model/types";
@@ -271,29 +271,39 @@ describe("setDescription", () => {
     }
   });
 
-  // Obsidian reads properties off a note whose lines end in a lone carriage return; the model's own
-  // splitter does not (docs/decisions.md, "The model splits frontmatter itself"). An edit that
-  // leaves the top of such a note alone must leave those properties where Obsidian reads them.
+  // Obsidian reads properties off a note whose lines end in a lone carriage return, and so does the
+  // model (docs/decisions.md, "The model splits frontmatter itself"). No edit of the text changes
+  // them, not even a description that opens with properties of its own.
   it("keeps the properties Obsidian reads on a note with lone carriage returns, edit after edit", () => {
     const note = "---\rstatus: doing\r---\rBody.";
     for (const out of [
       appendComment(note, "hi", "2026-12-05 10:00"),
       addTodo(note, "one"),
       setDescription(note, "---\rstatus: doing\r---\rNew body."),
+      setDescription(note, "---\rstatus: done\r---\rNew body."),
     ])
       expect(obsidianReader(out)?.yaml, JSON.stringify(out)).toBe("status: doing");
-    expect(obsidianReader(setDescription(note, "---\rstatus: done\r---\rNew body."))).toBeNull();
   });
 
   it("leaves a lone dividing line on top where nothing below closes it into properties", () => {
     expect(setDescription("Old.\n", "---\nThen words.")).toBe("---\nThen words.\n");
   });
 
-  it("writes a description that opens with a dividing line straight under existing properties", () => {
+  // Taking a note's last property away takes its whole block away and leaves the text below exactly
+  // as it was (Obsidian 1.12.7 and 1.15.1). Text that reads as properties on its own is kept one
+  // blank line down even under properties, so that day it is still text.
+  it("writes a description that would read as properties one blank line under existing properties", () => {
     const description = "---\nBetween two dividing lines.\n---\nThen the rest.";
     const out = setDescription(`${fm}Old.\n`, description);
-    expect(out).toBe(`${fm}${description}\n`);
+    expect(out).toBe(`${fm}\n${description}\n`);
     expect(parseBody(out).description).toBe(description);
+    expect(setDescription(out, description)).toBe(out);
+    expect(obsidianReader(splitFrontmatter(out).body)).toBeNull();
+  });
+
+  it("writes a description with a lone dividing line straight under existing properties", () => {
+    const out = setDescription(`${fm}Old.\n`, "---\nThen words.");
+    expect(out).toBe(`${fm}---\nThen words.\n`);
   });
 });
 

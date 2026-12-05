@@ -100,6 +100,22 @@ const API_GATE = {
     "Gate newer Obsidian APIs in src/obsidian/compat.ts, with a fallback for older apps; requireApiVersion belongs there only.",
 };
 
+/**
+ * Writes to a note, refused outside NoteWriter, which holds every one of them to one rule: only a
+ * property write changes what Obsidian reads as the note's properties, and no write leaves text
+ * that would become properties once they are gone (`bodyWritten` in src/model/noteProperties.ts).
+ * A board reads its card folder from its note's properties.
+ */
+const NOTE_WRITE_GATE = {
+  selector: [
+    "MemberExpression[object.property.name='fileManager'][property.name='processFrontMatter']",
+    "MemberExpression[object.property.name='vault'][property.name=/^(process|modify|append)$/]",
+    "MemberExpression[object.name='vault'][property.name=/^(process|modify|append)$/]",
+  ].join(", "),
+  message:
+    "Write notes through NoteWriter (src/obsidian/noteWriter.ts), which keeps every write from changing what Obsidian reads as the note's properties.",
+};
+
 export default [
   {
     ignores: ["dist/", "examples/", "node_modules/", "coverage/", ".pnpm-store/"],
@@ -322,6 +338,13 @@ export default [
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/obsidian/compat.ts"],
     rules: { "no-restricted-syntax": ["error", API_GATE] },
+  },
+  {
+    // Every write to a note's text goes through NoteWriter. The gate above is repeated: a later
+    // block replaces the rule's options.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/obsidian/compat.ts", "src/obsidian/noteWriter.ts"],
+    rules: { "no-restricted-syntax": ["error", API_GATE, NOTE_WRITE_GATE] },
   },
   {
     // Obsidian draws its tooltip from an element's aria-label, so a `title` would put the browser's

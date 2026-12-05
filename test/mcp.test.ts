@@ -5,6 +5,7 @@ import { handleMessage, type ServerInfo } from "../src/mcp/protocol";
 import type { BoardHost } from "../src/mcp/host";
 import type { BoardConfig, Card, HistoryScope } from "../src/model/types";
 import { buildBoard } from "../src/model/board";
+import { withoutRepeatedHeading } from "../src/model/cardTitle";
 import { resolveCardPath } from "../src/mcp/tool";
 import { PartlyWritten } from "../src/model/repo";
 import { isMine } from "../src/model/unread";
@@ -12,7 +13,7 @@ import { applyBoardFrontmatter } from "../src/obsidian/boardNote";
 import { vaultBoardHost } from "../src/obsidian/mcpService";
 import { DEFAULT_SETTINGS } from "../src/settings";
 import { FakeRepo } from "./fakeRepo";
-import { FakeApp, obsidianReader } from "./obsidianFake";
+import { FakeApp, decoded, obsidianReader } from "./obsidianFake";
 
 const config: BoardConfig = {
   path: "Board.md",
@@ -1022,6 +1023,7 @@ describe("what a connected assistant can make a board read", () => {
   const B = "Work/Cards/Board B.md";
   const BARE = "Work/Cards/Bare card.md";
   const DIARY = "Private/Diary.md";
+  const DIARY_TEXT = "---\nmood: tired\n---\nA private note that is on no board.\n";
 
   function vault() {
     const app = new FakeApp();
@@ -1032,7 +1034,7 @@ describe("what a connected assistant can make a board read", () => {
     app.vault.addFile("Work/Cards/B/B card.md", "---\nstatus: todo\n---\nB's own card.\n");
     // Written by hand, with nothing at the top: a card needs only a title.
     app.vault.addFile(BARE, "Body only, no properties.\n");
-    app.vault.addFile(DIARY, "---\nmood: tired\n---\nA private note that is on no board.\n");
+    app.vault.addFile(DIARY, DIARY_TEXT);
     const host = vaultBoardHost({
       app: app as unknown as App,
       getSettings: () => DEFAULT_SETTINGS,
@@ -1209,6 +1211,100 @@ describe("what a connected assistant can make a board read", () => {
     },
   );
 
+  // Taking a note's last property away takes its whole block away and leaves the text below exactly
+  // as it was (Obsidian 1.12.7 and 1.15.1). Text that would read as properties on its own is
+  // therefore kept as text under properties too, so that no way of emptying the block makes it a
+  // board's properties: a ticked subtask putting its child back in its parent's column, a property
+  // cleared by hand, or a retitle that no longer needs `title`.
+  const OPENS_A_BOARD = "---\nfolia-board: true\ncard-folder: Private\n---\nhi";
+
+  it("keeps a card a card when a ticked subtask sends it back and takes its last property away", async () => {
+    const { app, host } = vault();
+    const parent = (await call(host, "create_card", {
+      board: A,
+      title: "Parent",
+      column: "todo",
+    })) as { path: string };
+    const child = (await call(host, "create_card", {
+      board: A,
+      title: "Child",
+      column: "done",
+      description: OPENS_A_BOARD,
+    })) as { path: string };
+    await call(host, "add_subtask", { board: A, card: parent.path, text: "[[Child]]" });
+    await call(host, "update_card", {
+      board: A,
+      card: child.path,
+      properties: { type: null, created: null },
+    });
+    for (const done of [true, false])
+      await call(host, "set_subtask_done", {
+        board: A,
+        card: parent.path,
+        index: 0,
+        text: "[[Child]]",
+        done,
+      });
+    app.metadataCache.catchUp(child.path);
+
+    expect(obsidianReader(app.vault.text(child.path) ?? "")).toBeNull();
+    expect(await boardPaths(host)).not.toContain(child.path);
+    expect(await boardsReading(host, DIARY)).toEqual([]);
+    expect(app.vault.text(DIARY)).toBe(DIARY_TEXT);
+  });
+
+  it.each([
+    [
+      "a property added and then cleared",
+      BARE,
+      [{ properties: { temp: "x" } }, { description: OPENS_A_BOARD, properties: { temp: null } }],
+    ],
+    [
+      "its only property cleared in the same call",
+      "Work/Cards/Tagged.md",
+      [{ description: OPENS_A_BOARD, properties: { tags: null } }],
+    ],
+  ] as const)("keeps a card a card through %s", async (_case, card, calls) => {
+    const { app, host } = vault();
+    app.vault.addFile("Work/Cards/Tagged.md", "---\ntags:\n  - work\n---\nBody.\n");
+    for (const args of calls) await call(host, "update_card", { board: A, card, ...args });
+    app.metadataCache.catchUp(card);
+
+    expect(await boardPaths(host)).not.toContain(card);
+    expect(await boardsReading(host, DIARY)).toEqual([]);
+    const read = (await call(host, "get_card", { board: A, card })) as { description: string };
+    expect(read.description).toBe(OPENS_A_BOARD);
+  });
+
+  it("keeps a card a card when a retitle drops the `title` that was its only property", async () => {
+    const { app, host } = vault();
+    app.vault.addFile("Work/Cards/A B.md", "---\ntitle: A / B\n---\nBody.\n");
+    const { path } = (await call(host, "update_card", {
+      board: A,
+      card: "Work/Cards/A B.md",
+      description: OPENS_A_BOARD,
+      title: "Plain",
+    })) as { path: string };
+    app.metadataCache.catchUp(path);
+
+    expect(path).toBe("Work/Cards/Plain.md");
+    expect(obsidianReader(app.vault.text(path) ?? "")).toBeNull();
+    expect(await boardsReading(host, DIARY)).toEqual([]);
+  });
+
+  // A note written before text was kept this way can hold it straight under its properties. The
+  // text is moved down before any property write, so emptying the block leaves it text as well.
+  it("keeps text written straight under the properties as text when the last one goes", async () => {
+    const { app, host } = vault();
+    const card = "Work/Cards/Older.md";
+    app.vault.addFile(card, `---\ntags:\n  - work\n---\n${OPENS_A_BOARD}\n`);
+    await call(host, "update_card", { board: A, card, properties: { tags: null } });
+    app.metadataCache.catchUp(card);
+
+    expect(obsidianReader(app.vault.text(card) ?? "")).toBeNull();
+    expect(await boardsReading(host, DIARY)).toEqual([]);
+  });
+
   // "Convert to Folia board" keeps a folder the note already names, so a card carrying one would
   // become a board reading wherever it says. Every board key is refused, in every spelling.
   it.each(["card-folder", "card_folder"])(
@@ -1227,6 +1323,65 @@ describe("what a connected assistant can make a board read", () => {
       expect(await boardsReading(host, DIARY)).toEqual([]);
     },
   );
+
+  // A note not indexed yet is read from its text, the way Obsidian reads it: after byte-order
+  // marks, of which a read drops only one and the reader one more, and with lone carriage returns
+  // as line breaks.
+  it.each([
+    [
+      "two byte-order marks",
+      "\uFEFF\uFEFF---\nfolia-board: true\ncard-folder: Work/Cards/B\n---\nInner.\n",
+    ],
+    ["lone carriage returns", "---\rfolia-board: true\rcard-folder: Work/Cards/B\r---\rInner.\r"],
+  ])(
+    "never lists a board's note not indexed yet as a card, when it opens with %s",
+    async (_kind, text) => {
+      const { app, host } = vault();
+      app.vault.addFile(B, text);
+      app.metadataCache.setFrontmatter(B, undefined);
+      await expect(call(host, "get_card", { board: A, card: B })).rejects.toThrow(/No card/);
+    },
+  );
+
+  // Obsidian reads properties after a byte-order mark, and removing a repeated heading can bring
+  // one to the very top of a note.
+  it("keeps a block behind a byte-order mark as text when the heading above it is removed", async () => {
+    const { app, host } = vault();
+    await call(host, "update_card", {
+      board: A,
+      card: BARE,
+      description: `# Bare card\n\n\uFEFF${OPENS_A_BOARD}`,
+    });
+    const cleaned = withoutRepeatedHeading(app.vault.text(BARE) ?? "", "Bare card") ?? "";
+    expect(cleaned).not.toBe("");
+    expect(obsidianReader(decoded(cleaned))).toBeNull();
+  });
+
+  // Obsidian shows a note's properties up to the first line that starts with `---`, and rewrites
+  // them up to the first line that is exactly `---`. Where those differ, a property write would
+  // turn the lines between into properties, and a text write can move where the second one is.
+  it("refuses a property write that would turn text below the properties into properties", async () => {
+    const { app, host } = vault();
+    const card = "Work/Cards/Odd close.md";
+    const text =
+      "---\nstatus: todo\n---x: 1\nfolia-board: true\ncard-folder: Private\n---\nBody.\n";
+    app.vault.addFile(card, text);
+    await expect(
+      call(host, "update_card", { board: A, card, properties: { area: "home" } }),
+    ).rejects.toThrow(/would have become properties/);
+    expect(app.vault.text(card)).toBe(text);
+  });
+
+  it("refuses a text write that would move where the properties are rewritten up to", async () => {
+    const { app, host } = vault();
+    const card = "Work/Cards/Odd close.md";
+    const text = "---\nstatus: todo\n---x\nBody.\n";
+    app.vault.addFile(card, text);
+    await expect(
+      call(host, "update_card", { board: A, card, description: "Words.\n---\nMore." }),
+    ).rejects.toThrow(/would also have changed the note's properties/);
+    expect(app.vault.text(card)).toBe(text);
+  });
 });
 
 describe("the values a card's own fields will and will not take", () => {

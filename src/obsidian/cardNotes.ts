@@ -1,7 +1,8 @@
 import type { App } from "obsidian";
 import { TFile, TFolder, Vault, parseFrontMatterTags } from "obsidian";
 import type { Card, CardFrontmatter, ContextConfig, TitleMode } from "../model/types";
-import { cardStats, parseSubtasks, splitFrontmatter } from "../model/card";
+import { cardStats, parseSubtasks } from "../model/card";
+import { splitFrontmatter } from "../model/noteProperties";
 import { resolveTitle } from "../model/cardTitle";
 import { ContextFrontmatterSchema, DataCorruptionError, decode } from "../model/schemas";
 import { readNote } from "./failures";

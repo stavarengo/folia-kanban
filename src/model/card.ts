@@ -11,15 +11,11 @@
 
 import type { CardBody, CardStats, LineDrift, LineRef, SubItem, SubtaskRef } from "./types";
 import { fencedLines, unclosedFence } from "./fences";
-import { FrontmatterSchema, decode } from "./schemas";
 import { linkpath } from "./links";
 import { normalizeAuthor } from "./unread";
 import { bodyCr, joinLines } from "./lineEndings";
+import { joinBody, splitFrontmatter } from "./noteProperties";
 
-// Where Obsidian's metadata reader, and so the properties Folia shows, says the frontmatter ends:
-// at the first line after the opening `---` that starts with `---`, the very next line included
-// (an empty block). See docs/decisions.md, "The model splits frontmatter itself".
-const FRONTMATTER_RE = /^---\r?\n((?:[\s\S]*?\r?\n)??)---\r?\n?/;
 // Obsidian's own rule for a checklist item's done-ness: a space means open, and literally any
 // other single character means done (`[/]`, `[-]`, `[>]`, and whatever else a theme defines) — not
 // only `x`/`X`. Reading view's checkbox styling and every theme that colours a checklist follow that
@@ -58,54 +54,6 @@ export const SECTION = {
   comments: "Comments",
   history: "History",
 } as const;
-
-// ---------------------------------------------------------------------------
-// Frontmatter (read-only here; writes happen via the Obsidian adapter)
-// ---------------------------------------------------------------------------
-
-export function splitFrontmatter(text: string): { fmText: string; body: string } {
-  const fmText = FRONTMATTER_RE.exec(text)?.[0] ?? "";
-  return { fmText, body: text.slice(fmText.length) };
-}
-
-/** The YAML text between a note's `---` fences, or `null` when the note has no frontmatter. */
-export function frontmatterYaml(text: string): string | null {
-  return FRONTMATTER_RE.exec(text)?.[1] ?? null;
-}
-
-/**
- * The frontmatter Obsidian's metadata reader takes off the top of `text`, or `null` for none. It
- * reads a lone carriage return as a line break, which `FRONTMATTER_RE` does not; on every other
- * note the two agree, so the rule is that one, read the way Obsidian reads line breaks.
- */
-function readerFrontmatter(text: string): string | null {
-  return frontmatterYaml(text.replace(/\r\n?/g, "\n"));
-}
-
-/**
- * The note `original` becomes once its body is rewritten: the frontmatter `splitFrontmatter` took
- * off it, then `body`. Rewriting the body never changes the frontmatter Obsidian reads: when the
- * new text would show Obsidian a block `original` did not have, such as a description whose first
- * lines read `---` … `---`, or one left on top by a removed heading, the body is set one blank line
- * down, where it stays text. A note's frontmatter is what makes it a board and names the folder
- * that board reads, and a body edit is how a card's text is written, by the board and by agent
- * access alike.
- */
-export function joinBody(fmText: string, body: string, original: string): string {
-  const note = fmText + body;
-  if (fmText !== "") return note;
-  const read = readerFrontmatter(note);
-  if (read === null || read === readerFrontmatter(original)) return note;
-  return `${bodyCr(body, body)}\n${body}`;
-}
-
-/** What a frontmatter block parsed to, checked: nothing is "no fields", and anything else must be a mapping. */
-export function frontmatterRecord(data: unknown): Record<string, unknown> {
-  // An empty frontmatter block (`---` straight after `---`) is legitimately "no fields".
-  if (data == null) return {};
-  // Anything present must be a mapping; a list or scalar in the `---` block is corruption.
-  return decode(FrontmatterSchema, data, "card frontmatter");
-}
 
 // ---------------------------------------------------------------------------
 // Low-level section utilities (operate on the body string)
@@ -435,7 +383,7 @@ function withBody(text: string, fn: (body: string) => string): string {
         ? "\r\n"
         : "\n"
       : "";
-  return joinBody(fmText, gap + next, text);
+  return joinBody(fmText, gap + next);
 }
 
 /**
