@@ -1763,6 +1763,7 @@ describe("what a connected assistant can make a board read", () => {
       call(host, "create_card", { board, title: "New task", column: "todo", priority: "urgent" }),
     ).rejects.toThrow(/too long a path/);
     expect(app.vault.text(board)).toBe(text);
+    expect(app.vault.getFolderByPath(`Work/${"x".repeat(220)}`)).toBeNull();
   });
 
   it.each([

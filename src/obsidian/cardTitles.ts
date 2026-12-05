@@ -76,9 +76,10 @@ export async function createCardNote(
   if (!card.title) throw new Error("A card needs a title.");
   // Creating the folder as written would only add one more spelling beside the ones already there.
   if (config.cardFolderCaseMatches.length > 1) throw new Error(ambiguousCaseMessage(config));
+  // Named first, so a folder with no room for the name is refused before it is made.
+  const path = cardPath(app, config.cardFolder, card.title);
   if (!app.vault.getAbstractFileByPath(config.cardFolder))
     await app.vault.createFolder(config.cardFolder).catch(() => {});
-  const path = cardPath(app, config.cardFolder, card.title);
   // Create the note first, then let Obsidian serialize the frontmatter — never hand-build
   // YAML (an odd column id / title could otherwise produce malformed frontmatter).
   const file = await writer.create(path).catch((e: unknown) => {
