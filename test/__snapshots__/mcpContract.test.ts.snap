@@ -22,7 +22,7 @@ exports[`the MCP contract > publishes this exact tool surface, annotations and a
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "A board's columns and the cards in each, in the order the board shows them. Cards nested under another card are reported on their parent, not in the columns. A column carrying a \`filter\` rule is an auto-populated lane, filled by that rule rather than by a card's status; its rule is resolved here, and it is marked with a \`lane\` note saying what that means and where the answer can still be incomplete.",
+    "description": "A board's columns and the cards in each. Cards come in their stored order: by their \`order\` property, lowest first, then any card without one, by title. A column with a \`filter\` rule lists what it draws column by column, in board order, each column's cards in that stored order. That is the order the board shows a column whose Sort by is Manual and whose Group by is None; a column's own Sort by and Group by, and any search open on the board, are not applied here. Cards nested under another card are reported on their parent, not in the columns. A column carrying a \`filter\` rule is an auto-populated lane, filled by that rule rather than by a card's status; its rule is resolved here, and it is marked with a \`lane\` note saying what that means and where the answer can still be incomplete.",
     "inputSchema": {
       "properties": {
         "board": {

@@ -72,7 +72,7 @@ describe("the tool surface", () => {
     });
   });
 
-  it("reads a board's columns in the order the board shows them", async () => {
+  it("reads a board's columns, each card in its stored order", async () => {
     const { host } = fixture();
     const result = (await call(host, "get_board", { board: "Board.md" })) as {
       columns: { id: string; cards: { path: string }[] }[];
@@ -81,6 +81,57 @@ describe("the tool surface", () => {
     expect(result.columns[0]?.cards.map((c) => c.path)).toEqual([
       "Tasks/Write docs.md",
       "Tasks/Ship it.md",
+    ]);
+  });
+
+  // The tool description promises the stored order and says a column's Sort by and Group by are
+  // not applied. Sorted by priority, this column would draw "Ship it" first on the board.
+  it("keeps a column's stored order even when that column sorts and groups otherwise", async () => {
+    const sorted: BoardConfig = {
+      ...config,
+      columns: config.columns.map((c) =>
+        c.id === "todo" ? { ...c, sort: "priority", group: "due" } : c,
+      ),
+    };
+    const repo = new FakeRepo(sorted, {
+      "Tasks/Write docs.md": { fm: { status: "todo", order: 1, due: "2026-12-20" }, body: "" },
+      "Tasks/Ship it.md": { fm: { status: "todo", order: 2, priority: "high" }, body: "" },
+    });
+    const host: BoardHost = {
+      listBoards: () => [{ path: "Board.md", name: "Board" }],
+      repoFor: () => repo,
+    };
+    const result = (await call(host, "get_board", { board: "Board.md" })) as {
+      columns: { cards: { path: string }[] }[];
+    };
+    expect(result.columns[0]?.cards.map((c) => c.path)).toEqual([
+      "Tasks/Write docs.md",
+      "Tasks/Ship it.md",
+    ]);
+  });
+
+  // A lane is not one bucket with one `order` sequence: it pulls from every column, so its listing
+  // goes column by column in board order, and only inside each column by the stored order.
+  it("lists a lane's cards column by column, each column's in its stored order", async () => {
+    const laned: BoardConfig = {
+      ...config,
+      columns: [...config.columns, { id: "hot", title: "Hot", filter: "priority:high" }],
+    };
+    const repo = new FakeRepo(laned, {
+      "Tasks/Late todo.md": { fm: { status: "todo", order: 5, priority: "high" }, body: "" },
+      "Tasks/Early doing.md": { fm: { status: "doing", order: 1, priority: "high" }, body: "" },
+      "Tasks/Calm.md": { fm: { status: "todo", order: 1 }, body: "" },
+    });
+    const host: BoardHost = {
+      listBoards: () => [{ path: "Board.md", name: "Board" }],
+      repoFor: () => repo,
+    };
+    const result = (await call(host, "get_board", { board: "Board.md" })) as {
+      columns: { id: string; cards: { path: string }[] }[];
+    };
+    expect(result.columns.find((c) => c.id === "hot")?.cards.map((c) => c.path)).toEqual([
+      "Tasks/Late todo.md",
+      "Tasks/Early doing.md",
     ]);
   });
 
