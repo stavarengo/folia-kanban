@@ -1,13 +1,14 @@
 // ESLint rule `folia/note-writes`: outside NoteWriter, nothing touches the members of Obsidian's
 // API that write a note's text or properties, create a note with text, or put text into an open
-// editor, nor any member of Node's `fs` that is not a read.
+// editor (Obsidian's or CodeMirror's), nor any member of Node's `fs` that is not a read.
 //
 // A member is judged by the type or module that declares it, read off the type of what it is taken
 // from, never by how the code spells the receiver. So `app.vault.modify`, an alias of the vault
 // (`const v = app.vault; v.modify`), a parameter typed `Vault`, a destructured method
 // (`const { process } = vault`, or `({ process } = vault)`), a key in brackets whose type is one
-// string (`vault["modify"]`, `` vault[`modify`] ``, a `const` or `as const` name) and a narrowed
-// copy of the type (`Pick<DataAdapter, "write">`) are all the same member. A receiver typed `any`
+// string (`vault["modify"]`, `` vault[`modify`] ``, a `const` or `as const` name), a name imported
+// from a module that re-exports it, and a narrowed copy of the type
+// (`Pick<DataAdapter, "write">`) are all the same member. A receiver typed `any`
 // cannot be judged, and neither can a key typed as any string; the project's own rules refuse
 // `any`, and TypeScript refuses an arbitrary string key on these types. A value copied into a type
 // written out by hand (`{ modify(f: TFile, data: string): Promise<void> }`) is declared by that
@@ -54,6 +55,7 @@ const WRITES = new Map([
   ["MarkdownView", ["setViewData"]],
   ["MarkdownEditView", ["set"]],
   ["MarkdownSubView", ["set"]],
+  ["EditorView", ["dispatch"]],
 ]);
 
 /** Node's file modules, whose every member but these reads is refused. */
@@ -63,7 +65,6 @@ const FS_READS = new Set([
   ...["readFile", "readFileSync", "readdir", "readdirSync", "readlink", "readlinkSync"],
   ...["realpath", "realpathSync", "constants", "promises"],
 ]);
-const FS_MODULES = new Set(["fs", "node:fs", "fs/promises", "node:fs/promises"]);
 
 /** Whether `member`, declared by the type or module named `owner`, writes. */
 const writes = (owner, member) =>
@@ -163,13 +164,17 @@ export const noteWrites = {
           check(property.key, from, named(property.key, property.computed));
         }
       },
-      // `import { writeFile } from "node:fs"`, which a call then reaches by its own name.
+      // `import { writeFile } from "node:fs"`, which a call then reaches by its own name. Judged by
+      // where the imported name is declared, so a module re-exporting it is the same import.
       ImportSpecifier(node) {
-        const source = node.parent.source.value;
-        const member =
-          node.imported.type === "Identifier" ? node.imported.name : node.imported.value;
-        if (!FS_MODULES.has(source) || FS_READS.has(member)) return;
-        report(node, source.replace(/^node:/, ""), member);
+        const local = checker.getSymbolAtLocation(tsNode(node.local));
+        if (local === undefined) return;
+        const target = local.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(local) : local;
+        const member = target.getName();
+        for (const declaration of target.declarations ?? []) {
+          const owner = declarer(declaration);
+          if (writes(owner, member)) return report(node, owner, member);
+        }
       },
     };
   },

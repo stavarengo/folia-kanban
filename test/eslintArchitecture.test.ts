@@ -248,6 +248,13 @@ describe("note writes go through NoteWriter", () => {
       5,
     ],
     [
+      // CodeMirror's own types do not resolve from this project, where a call on one is refused
+      // as unresolved; this is the view as the rule knows it once they do.
+      "CodeMirror's view, by the class that declares it",
+      "declare class EditorView { dispatch(spec: object): void }\nexport const w = (v: EditorView) => v.dispatch({});",
+      1,
+    ],
+    [
       "text put into an open editor, or saved from its view",
       "export const w = (e: Editor, v: MarkdownView) => [e.setValue('hi'), e.replaceRange('x', { line: 0, ch: 0 }), v.setViewData('x', false), v.save(), v.editor.setLine(0, 'x'), v.currentMode.set('x', false)];",
       6,
