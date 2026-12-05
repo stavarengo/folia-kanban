@@ -163,5 +163,10 @@ describe("the notes Obsidian's reader, its property writer and Folia's parser di
     expect(message).toMatch(/text-encoding mark/);
     expect(message).toMatch(/old-style line endings/);
     expect(unwritableMessage("A.md", ["mark"])).not.toMatch(/Source mode|line endings/);
+    // A file with two marks loses one for each time the note is opened and saved.
+    expect(unwritableMessage("A.md", ["mark"])).toMatch(
+      /comes back afterwards, close the note, open it again and repeat\. Then try again\.$/,
+    );
+    expect(unwritableMessage("A.md", ["line-endings"])).not.toMatch(/comes back/);
   });
 });
