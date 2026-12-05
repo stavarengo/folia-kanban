@@ -1,4 +1,5 @@
-import { normalizePath, parseFrontMatterEntry } from "obsidian";
+import { normalizePath } from "obsidian";
+import { boardSetting } from "../model/properties";
 
 /** Name the card folder of a guided board starts from. */
 const CARD_FOLDER_BASE = "Cards";
@@ -31,11 +32,9 @@ export function applyBoardFrontmatter(
   cardFolder: string,
 ): boolean {
   frontmatter["folia-board"] = true;
-  // `card_folder` is the underscore spelling the board loader also accepts; a note using it already
+  // Read in every spelling the board loader accepts (`card_folder` too): a note using one already
   // names its folder, so adding the dashed key would give the note two answers to one question.
-  const named: unknown =
-    parseFrontMatterEntry(frontmatter, /^card-folder$/) ??
-    parseFrontMatterEntry(frontmatter, /^card_folder$/);
+  const named = boardSetting(frontmatter, "card-folder");
   const ownFolder = typeof named === "string" && named.trim() !== "";
   if (!ownFolder) frontmatter["card-folder"] = cardFolder;
   if (needsColumns(frontmatter["columns"])) frontmatter["columns"] = [...DEFAULT_COLUMNS];

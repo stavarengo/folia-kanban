@@ -15,6 +15,11 @@ type PropertyScope = "card" | "board";
 /** One key Folia Kanban understands, with everything the plugin knows about it. */
 interface FoliaProperty {
   key: string;
+  /**
+   * Other spellings the plugin reads for this key, such as `card_folder`. A spelling read is a
+   * spelling refused: everything said here of the key holds for each of them.
+   */
+  aliases?: readonly string[];
   scope: PropertyScope;
   /**
    * True when the card detail panel edits this key through a control of its own. Such a key is
@@ -43,6 +48,13 @@ interface FoliaProperty {
 
 const AGENT_CONFIG_REFUSAL =
   "agent configuration starts programs on this computer; it is edited by hand in the board note";
+
+/**
+ * Why a tool may not write a board's own setting onto a card. No tool reaches a board's note, and
+ * a card carrying one would hand it to the board it becomes the day a person turns it into one.
+ */
+const BOARD_SETTING_REFUSAL =
+  "that is one of a board's own settings, kept in the board note and edited there by hand; on a card it would configure the board that card became if it were ever turned into one";
 
 /**
  * The vocabulary. Card keys come first in the order the README's example note lists them, because
@@ -116,16 +128,17 @@ const FOLIA_PROPERTIES = [
     toolRefusal:
       "that flag is what makes a note a board, not a card — setting it on a card would hand agents a second, broken board",
   },
-  { key: "card-folder", scope: "board" },
-  { key: "card-title", scope: "board" },
+  // Every board key is refused to a tool, in every spelling (see `TOOL_REFUSALS`): no board's note
+  // is ever a card (`cardNotesIn`), so these could only land on a card a person may later turn into
+  // a board, which would then read the folder, and run the columns, that a tool wrote.
+  { key: "card-folder", aliases: ["card_folder"], scope: "board" },
+  { key: "card-title", aliases: ["card_title"], scope: "board" },
   { key: "folia-view", scope: "board" },
-  // A column's `agent:` starts programs, and `columns` carries it. No board's note is ever a card
-  // (`cardFilesIn`), so no tool reaches one; refused all the same, so a card a person later turns
-  // into a board by hand does not arrive carrying an agent's column configuration.
+  // A column's `agent:` starts programs, and `columns` carries it.
   { key: "columns", scope: "board", toolRefusal: AGENT_CONFIG_REFUSAL },
   { key: "priorities", scope: "board" },
   { key: "relations", scope: "board" },
-  { key: "agent", scope: "board" },
+  { key: "agent", scope: "board", toolRefusal: AGENT_CONFIG_REFUSAL },
 ] as const satisfies readonly FoliaProperty[];
 
 /** Every key this module declares, as a union — what the compiler checks other files against. */
@@ -155,13 +168,42 @@ export const PANEL_FIELD_KEYS: readonly string[] = FOLIA_PROPERTIES.filter(
   (p) => p.scope === "card" && "panelField" in p,
 ).map((p) => p.key);
 
-/** Key → why a tool is refused when it writes that key through a generic `properties` map. */
-export const TOOL_REFUSALS: Readonly<Record<string, string>> = Object.fromEntries(
-  FOLIA_PROPERTIES.filter((p) => "toolRefusal" in p).map((p) => [
-    p.key,
-    (p as { toolRefusal: string }).toolRefusal,
-  ]),
-);
+/** Every spelling the plugin reads for `p`: the key first, then its aliases. */
+function spellings(p: FoliaProperty): readonly string[] {
+  return [p.key, ...(p.aliases ?? [])];
+}
+
+/** Every spelling the plugin reads for `key`, in the order a board note's value is looked for. */
+export function keySpellings(key: FoliaPropertyKey): readonly string[] {
+  return [...new Set(FOLIA_PROPERTIES.filter((p) => p.key === key).flatMap((p) => spellings(p)))];
+}
+
+/** The value a board note gives `key`, under the first of its spellings that holds one. */
+export function boardSetting(frontmatter: Record<string, unknown>, key: FoliaPropertyKey): unknown {
+  for (const name of keySpellings(key)) {
+    const value = Object.prototype.hasOwnProperty.call(frontmatter, name)
+      ? frontmatter[name]
+      : undefined;
+    if (value !== undefined && value !== null) return value;
+  }
+  return undefined;
+}
+
+/**
+ * Spelling → why a tool is refused when it writes that key through a generic `properties` map:
+ * every key with a refusal of its own, and every board key, in every spelling the plugin reads.
+ * Derived, so a board key added to the list above is refused without anyone remembering to. Where
+ * a key is listed twice, the first refusal stands.
+ */
+export const TOOL_REFUSALS: Readonly<Record<string, string>> = (() => {
+  const refusals = new Map<string, string>();
+  for (const p of FOLIA_PROPERTIES as readonly FoliaProperty[]) {
+    const why = p.toolRefusal ?? (p.scope === "board" ? BOARD_SETTING_REFUSAL : undefined);
+    if (why === undefined) continue;
+    for (const name of spellings(p)) if (!refusals.has(name)) refusals.set(name, why);
+  }
+  return Object.fromEntries(refusals);
+})();
 
 /**
  * The declared card keys a list would break — see `FoliaProperty.scalarOnly`. A tool's

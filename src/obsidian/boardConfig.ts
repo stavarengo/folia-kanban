@@ -1,11 +1,12 @@
 import type { App, TFile } from "obsidian";
-import { TFolder, normalizePath, parseFrontMatterEntry } from "obsidian";
+import { TFolder, normalizePath } from "obsidian";
 import type { BoardConfig } from "../model/types";
 import { resolveCardFolder } from "../model/board";
 import { agentMapping, normalizeColumns } from "../model/columns";
 import { normalizePriorities } from "../model/priorities";
 import { normalizeRelationTypes } from "../model/relationships";
 import { asTitleMode } from "../model/cardTitle";
+import { boardSetting } from "../model/properties";
 import { BoardFrontmatterSchema, decode } from "../model/schemas";
 import { readNote } from "./failures";
 import { parseFrontmatter } from "./frontmatter";
@@ -51,15 +52,14 @@ export async function readBoardConfig(
   // `ensureFolder`/`createCard` — agrees on the exact same vault path. A leading slash, doubled
   // slashes, a `..` segment or a board-note-relative reading must not make one of those
   // consumers see the folder (or a card's context) and another not.
-  const named: unknown =
-    parseFrontMatterEntry(fm, /^card-folder$/) ?? parseFrontMatterEntry(fm, /^card_folder$/);
+  const named = boardSetting(fm, "card-folder");
   const cardFolderRaw = typeof named === "string" ? named : "Tasks";
   const {
     path: cardFolder,
     existing: cardFolderExisting,
     caseMatches: cardFolderCaseMatches,
   } = cardFolderFor(app, boardPath, cardFolderRaw);
-  const titleMode = asTitleMode(fm["card-title"] ?? fm["card_title"]);
+  const titleMode = asTitleMode(boardSetting(fm, "card-title"));
   const agent = agentMapping(fm["agent"]);
   return {
     ...(agent ? { agent } : {}),

@@ -11,10 +11,13 @@ import {
   PANEL_FIELD_KEYS,
   SCALAR_ONLY_KEYS,
   TOOL_REFUSALS,
+  boardSetting,
   editScalar,
+  keySpellings,
   propertySuggestions,
   suggestedCardKeys,
 } from "../src/model/properties";
+import { BoardFrontmatterSchema } from "../src/model/schemas";
 import type { CardFrontmatter } from "../src/model/types";
 
 describe("the keys Folia Kanban knows", () => {
@@ -51,9 +54,13 @@ describe("the keys Folia Kanban knows", () => {
     );
   });
 
-  it("refuses an agent exactly the keys a tool or a field owns, in the words it used before", () => {
+  it("refuses an agent the keys a tool or a field owns, and every board key in every spelling", () => {
     expect(Object.keys(TOOL_REFUSALS).sort()).toEqual(
-      ["status", "order", "priority", "due", "title", "folia-board", "agent", "columns"].sort(),
+      [
+        ...["status", "order", "priority", "due", "title", "folia-board", "agent", "columns"],
+        ...["card-folder", "card_folder", "card-title", "card_title", "folia-view"],
+        ...["priorities", "relations"],
+      ].sort(),
     );
     expect(TOOL_REFUSALS["priority"]).toBe(
       "use update_card's own `priority` field, so the board remembers the value",
@@ -62,6 +69,19 @@ describe("the keys Folia Kanban knows", () => {
       "agent configuration starts programs on this computer; it is edited by hand in the board note",
     );
     expect(TOOL_REFUSALS["columns"]).toBe(TOOL_REFUSALS["agent"]);
+    expect(TOOL_REFUSALS["card_folder"]).toBe(TOOL_REFUSALS["card-folder"]);
+  });
+
+  // The board reads its settings through `BoardFrontmatterSchema` and `viewMode.ts`. A key added
+  // there and not to the list in `properties.ts` would be one a tool could write onto a card that a
+  // person later turns into a board.
+  it("refuses every key the board note's reader names, in every spelling it reads", () => {
+    const read = [...Object.keys(BoardFrontmatterSchema.shape), "folia-board", "folia-view"];
+    for (const key of read) expect(TOOL_REFUSALS, key).toHaveProperty([key]);
+    expect(keySpellings("card-folder")).toEqual(["card-folder", "card_folder"]);
+    expect(boardSetting({ "card-folder": null, card_folder: "Cards" }, "card-folder")).toBe(
+      "Cards",
+    );
   });
 
   it("marks scalar-only exactly the card keys a list would break", () => {

@@ -8,6 +8,7 @@ import { buildBoard } from "../src/model/board";
 import { resolveCardPath } from "../src/mcp/tool";
 import { PartlyWritten } from "../src/model/repo";
 import { isMine } from "../src/model/unread";
+import { applyBoardFrontmatter } from "../src/obsidian/boardNote";
 import { vaultBoardHost } from "../src/obsidian/mcpService";
 import { DEFAULT_SETTINGS } from "../src/settings";
 import { FakeRepo } from "./fakeRepo";
@@ -1205,6 +1206,25 @@ describe("what a connected assistant can make a board read", () => {
 
       await call(host, "update_card", { board: A, card, description });
       expect(app.vault.text(card)).toBe(once);
+    },
+  );
+
+  // "Convert to Folia board" keeps a folder the note already names, so a card carrying one would
+  // become a board reading wherever it says. Every board key is refused, in every spelling.
+  it.each(["card-folder", "card_folder"])(
+    "refuses %s on a card, so a card a person turns into a board reads the folder it is given",
+    async (key) => {
+      const { app, host } = vault();
+      const card = "Work/Cards/Ordinary card.md";
+      await expect(
+        call(host, "update_card", { board: A, card, properties: { [key]: "Private" } }),
+      ).rejects.toThrow(/one of a board's own settings/);
+      await app.fileManager.processFrontMatter(
+        app.vault.getFileByPath(card)!,
+        (fm: Record<string, unknown>) => void applyBoardFrontmatter(fm, "./Cards"),
+      );
+      app.metadataCache.catchUp(card);
+      expect(await boardsReading(host, DIARY)).toEqual([]);
     },
   );
 });
