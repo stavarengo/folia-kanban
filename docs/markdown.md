@@ -60,7 +60,9 @@ What each part does:
 
   Some edits never add a line, such as changing the assignee or the description. With **Structural changes** or **Everything**, clearing a due date adds `Due date removed`.
 
-A card's title is its file name, unless the board is set to take titles from a heading in each card instead (`card-title: heading` on the board note; [`examples/title-modes/`](../examples/title-modes/) compares the two). When you rename a card whose title comes from a heading, the board edits that heading; otherwise it renames the file to match. Some titles cannot be a file name exactly, because they hold a character file names refuse or another note already has that name. The board then keeps the whole title in the card's `title` property and gives the file the closest name it can.
+Folia uses the card's `title` property if it has a non-blank value. Otherwise, Folia uses the card note's first heading if the board note has `card-title: heading` and the card note has a heading. In all other cases, Folia uses the file name. See [`examples/title-modes/`](../examples/title-modes/).
+
+When you rename a card whose title comes from a heading, the board edits that heading. Otherwise it renames the file to match. If the title contains a character the file name cannot use, or a note with that name already exists, Folia keeps the full title in the card's `title` property and gives the file the closest name it can.
 
 A card with no `status`, or one whose `status` names no column, starts in the board's first column. A subcard like that stays nested under its parent instead. If the first column has a rule, [Column rules](features/column-rules.md#good-to-know) says where the card shows.
 
