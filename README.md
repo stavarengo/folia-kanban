@@ -6,7 +6,7 @@
 
 A kanban board for [Obsidian](https://obsidian.md) where every card is a note in your vault. Link cards that depend on each other, assign people, split work into subtasks and, if you want, let a compatible AI assistant help with your cards.
 
-**[Install](#install)** · [Your AI assistant](#let-your-ai-assistant-work-on-your-boards) · [How does it work?](#how-does-it-work)
+**[Install](#install)** · [Your AI assistant](#let-your-ai-assistant-work-on-your-boards-optional) · [How does it work?](#how-does-it-work)
 
 <p>
 <picture>
@@ -20,7 +20,7 @@ A kanban board for [Obsidian](https://obsidian.md) where every card is a note in
 
 Folia Kanban gives you a board and leaves the way you work to you. Call the columns what you like, add more or remove them, and change them whenever you want. A card needs only a title: priority, due date, assignee and the rest are there when you want them, and a priority can be any word you like. When a column has more cards than the limit you gave it, or a card is waiting for another one, the board shows it. You can still move the card.
 
-## Let your AI assistant work on your boards
+## Let your AI assistant work on your boards (optional)
 
 <p align="center">
 <picture>
@@ -30,7 +30,7 @@ Folia Kanban gives you a board and leaves the way you work to you. Call the colu
 </picture>
 </p>
 
-**Optional, and off until you turn it on.** Switch it on, and a compatible AI assistant on this computer can work on your Folia boards with you: read the cards, add and move them, and leave comments. Your assistant cannot open or read other notes through Folia. If it renames a card file, Obsidian can update links to that card in other notes when automatic link updates are on.
+**Optional and off by default.** Switch it on, and a compatible AI assistant on this computer can work on your Folia boards with you: read the cards, add and move them, and leave comments. Your assistant cannot open or read other notes through Folia. If it renames a card file, Obsidian can update links to that card in other notes when automatic link updates are on.
 
 | Through Folia, your assistant can | Folia gives it no way to |
 | --- | --- |
