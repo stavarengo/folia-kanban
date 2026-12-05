@@ -6,15 +6,23 @@
 
 A kanban board for [Obsidian](https://obsidian.md) where every card is a note in your vault. Link cards that depend on each other, assign people, split work into subtasks and, if you want, let a compatible AI assistant help with your cards.
 
-**<a href="#install">Install</a>** · <a href="#let-your-ai-assistant-work-on-your-boards-optional)">Your AI assistant</a> · <a href="#how-does-it-work">How does it work?</a>
+**<a href="#install">Install</a>** · <a href="#features">Features</a> · <a href="#let-your-ai-assistant-work-on-your-boards-optional)">Your AI assistant</a>
 
 <p>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/hero.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/hero.light.png">
-  <img alt="A Folia Kanban board in Obsidian with columns of cards: Todo, In Progress and In Review" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/hero.dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-how-it-works.dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-how-it-works.light.webp">
+  <img alt="With Folia Kanban already installed, the folder Website relaunch is right-clicked in the list of notes and folders and New Folia board is chosen. The board opens with three columns, Todo, Doing and Done. In Todo, Add a card is clicked, Plan the launch is typed and Enter adds the card. A second card, Write the homepage copy, is added, and Plan the launch is dragged into Doing." src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-how-it-works.dark.webp">
 </picture>
 </p>
+
+## How does it work?
+
+1. Install Folia Kanban from Obsidian's community plugins and click **Enable**.
+2. In the list of notes and folders on the left, right-click the folder that should hold your board and choose **New Folia board**.
+3. The board opens with three columns, Todo, Doing and Done. Click **Add a card** at the bottom of Todo, type a title and press Enter: that is your first card. When you start on it, drag it to Doing.
+
+[Make your first board, step by step](https://github.com/stavarengo/folia-kanban/blob/main/docs/first-board.md)
 
 ## Your board, your way of working
 
@@ -135,22 +143,6 @@ Each card is an ordinary note in your vault, so there is no database and nothing
 </table>
 
 [What each part of the note does](https://github.com/stavarengo/folia-kanban/blob/main/docs/markdown.md)
-
-## How does it work?
-
-1. Install Folia Kanban from Obsidian's community plugins and click **Enable**.
-2. In the list of notes and folders on the left, right-click the folder that should hold your board and choose **New Folia board**.
-3. The board opens with three columns, Todo, Doing and Done. Click **Add a card** at the bottom of Todo, type a title and press Enter: that is your first card. When you start on it, drag it to Doing.
-
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-how-it-works.dark.webp">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-how-it-works.light.webp">
-  <img alt="With Folia Kanban already installed, the folder Website relaunch is right-clicked in the list of notes and folders and New Folia board is chosen. The board opens with three columns, Todo, Doing and Done. In Todo, Add a card is clicked, Plan the launch is typed and Enter adds the card. A second card, Write the homepage copy, is added, and Plan the launch is dragged into Doing." src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-how-it-works.dark.webp">
-</picture>
-</p>
-
-[Make your first board, step by step](https://github.com/stavarengo/folia-kanban/blob/main/docs/first-board.md)
 
 ## Install
 
