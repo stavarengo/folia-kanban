@@ -20,6 +20,7 @@ import { stamp } from "../model/dates";
 import { agentLaunchLine, historyAllows } from "../model/history";
 import { isWildcardBindAddress } from "../bindAddress";
 import { DEFAULT_AGENT_COMMAND, DEFAULT_AGENT_PROMPT, type KanbanSettings } from "../settings";
+import { AGENTS_HEADING, AGENT_ACCESS_HEADING, SETTING_COPY } from "../settingsLayout";
 import { readBoardConfig, readBoardFrontmatter } from "./boardConfig";
 import { isBoardFrontmatter } from "./viewMode";
 import { byRunId, claimMarker, clearMarker, freshFrontmatter } from "./agentMarker";
@@ -76,7 +77,7 @@ export interface LaunchHost {
 
 /** The notice for a launch that found no server to hand its agent. */
 export function noServerNotice(title: string): string {
-  return `Folia Kanban: no agent was started for "${title}": agent access is off, restarting, or its server is not running. Turn on Enable agent access under Settings → Folia Kanban → AI assistant access, then move the card in again.`;
+  return `Folia Kanban: no agent was started for "${title}": agent access is off, restarting, or its server is not running. Turn on ${SETTING_COPY.mcpEnabled.name} under Settings → Folia Kanban → ${AGENT_ACCESS_HEADING}, then move the card in again.`;
 }
 
 /**
@@ -329,7 +330,7 @@ async function afterFailure(
       await clearMarker(app, host.writer, file, byRunId(failure.runId));
   } finally {
     notify(
-      `Folia Kanban: the agent command for "${file.basename}" failed (${failure.why}) before the agent started. Check Settings → Folia Kanban → Agents in columns.${hint}`,
+      `Folia Kanban: the agent command for "${file.basename}" failed (${failure.why}) before the agent started. Check Settings → Folia Kanban → ${AGENTS_HEADING}.${hint}`,
     );
   }
 }

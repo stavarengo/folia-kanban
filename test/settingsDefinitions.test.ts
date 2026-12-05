@@ -50,11 +50,12 @@ const definitions = settingDefinitions(() => ALL_ON, "1.2.3", {
 });
 
 /**
- * Every string, and every template literal, spelled out in the imperative tab and the plugin that
- * owns it — comments stripped first, so prose about a setting is not mistaken for its own wording.
+ * Every string, and every template literal, spelled out in the imperative tab, the plugin that owns
+ * it and the launch that sends the user to the tab — comments stripped first, so prose about a
+ * setting is not mistaken for its own wording.
  */
 const tabStringLiterals = (): string[] => {
-  const source = ["src/obsidian/settingTab.ts", "src/main.ts"]
+  const source = ["src/obsidian/settingTab.ts", "src/main.ts", "src/obsidian/agentLaunch.ts"]
     .map((path) => readFileSync(resolve(process.cwd(), path), "utf8"))
     .join("\n")
     .replace(/\/\*[\s\S]*?\*\//g, " ")

@@ -229,6 +229,10 @@ export interface SettingGroupSpec {
   keys: readonly EditableSettingKey[];
 }
 
+/** The headings a notice sends the user to, named so the notice cannot drift from the tab. */
+export const AGENT_ACCESS_HEADING = "AI assistant access";
+export const AGENTS_HEADING = "Agents in columns";
+
 export const SETTING_GROUPS = [
   {
     id: "boards",
@@ -246,12 +250,12 @@ export const SETTING_GROUPS = [
   { id: "identity", heading: "Comments and history", keys: ["userName", "historyScope"] },
   {
     id: "agentAccess",
-    heading: "AI assistant access",
+    heading: AGENT_ACCESS_HEADING,
     keys: ["mcpEnabled", "mcpPort", "mcpBindAddress"],
   },
   {
     id: "agents",
-    heading: "Agents in columns",
+    heading: AGENTS_HEADING,
     keys: ["agentCommand", "agentPrompt", "agentDelay"],
   },
   { id: "experimental", heading: "Experimental", keys: ["experimentalAgentColumns"] },
