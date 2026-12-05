@@ -285,8 +285,13 @@ describe("setDescription", () => {
       expect(obsidianReader(out)?.yaml, JSON.stringify(out)).toBe("status: doing");
   });
 
-  it("leaves a lone dividing line on top where nothing below closes it into properties", () => {
-    expect(setDescription("Old.\n", "---\nThen words.")).toBe("---\nThen words.\n");
+  // Nothing closes it into properties yet, but a dividing line added below would.
+  it("sets a lone dividing line on top one blank line down, and reads it back as written", () => {
+    const out = setDescription("Old.\n", "---\nThen words.");
+    expect(out).toBe("\n---\nThen words.\n");
+    expect(parseBody(out).description).toBe("---\nThen words.");
+    expect(setDescription(out, "---\nThen words.")).toBe(out);
+    expect(obsidianReader(`${out}\n---\n`)).toBeNull();
   });
 
   it("writes a carriage return on its own as the line break Obsidian reads it as", () => {
@@ -309,9 +314,10 @@ describe("setDescription", () => {
     expect(obsidianReader(splitFrontmatter(out).body)).toBeNull();
   });
 
-  it("writes a description with a lone dividing line straight under existing properties", () => {
+  it("writes a description with a lone dividing line one blank line under existing properties", () => {
     const out = setDescription(`${fm}Old.\n`, "---\nThen words.");
-    expect(out).toBe(`${fm}---\nThen words.\n`);
+    expect(out).toBe(`${fm}\n---\nThen words.\n`);
+    expect(setDescription(out, "---\nThen words.")).toBe(out);
   });
 });
 

@@ -19,6 +19,9 @@ const FRONTMATTER_RE =
 // from what it keeps. It is stricter than the reader: the block opens on the note's very first
 // byte, a line ends in `\n` or `\r\n`, and only a line that is exactly `---` closes it.
 const WRITER_FRONTMATTER_RE = /^---\r?\n(?:[\s\S]*?\n)??---(?:\r?\n|$)/;
+// The line that opens properties when it is a note's first: `---` and nothing after it. Whether a
+// later line closes it is not asked, since a line added below would.
+const OPENING_RE = /^\uFEFF{0,2}---(?:\r\n|\r|\n|$)/;
 const LONE_CR_RE = /\r(?!\n)/;
 
 export function splitFrontmatter(text: string): { fmText: string; body: string } {
@@ -85,18 +88,14 @@ export function unwritableMessage(path: string, found: readonly Disagreement[]):
   return `${path} was left as it was, because Obsidian does not read this note and save it the same way, and a change made from here could hide its properties or lose text. ${mend} Then try again.`;
 }
 
-/** Whether Obsidian reads `text`, standing as a whole note, as opening with properties. */
-function readsAsProperties(text: string): boolean {
-  return FRONTMATTER_RE.test(text);
-}
-
 /**
  * `body` set under `fmText`, the frontmatter `splitFrontmatter` took off a note, in the form that
- * stays body whatever becomes of that frontmatter. A body that would read as properties on its own
- * starts one blank line down: on a note with none it would be read as properties at once, and
- * under properties it would be the moment the last of them is removed, since Obsidian then takes
- * the block away and leaves the body exactly as it was. A note's properties are what make it a
- * board and name the folder that board reads, and a body is what anybody may write, agent access
+ * stays body whatever becomes of that frontmatter and of the lines below. A body that opens with
+ * the line that opens properties starts one blank line down, closed or not: on a note with no
+ * properties it would be read as properties at once, or as soon as a `---` line is added under it,
+ * and under properties it would be the moment the last of them is removed, since Obsidian then
+ * takes the block away and leaves the body exactly as it was. A note's properties are what make it
+ * a board and name the folder that board reads, and a body is what anybody may write, agent access
  * included. What is judged is what follows the block once the two are joined: a block that ends
  * without a line break takes the first one given for its own, so it is given a second.
  */
@@ -105,7 +104,7 @@ export function joinBody(fmText: string, body: string): string {
   const afterBlock = (note: string) =>
     fmText === "" ? note : note.slice(splitFrontmatter(note).fmText.length);
   let lead = "";
-  while (readsAsProperties(afterBlock(fmText + lead + body))) lead += eol;
+  while (OPENING_RE.test(afterBlock(fmText + lead + body))) lead += eol;
   return fmText + lead + body;
 }
 

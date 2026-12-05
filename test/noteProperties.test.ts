@@ -32,7 +32,7 @@ function randomText(opening: boolean): string {
 
 describe("a note's body never becomes its properties", () => {
   // Obsidian takes an emptied block away and leaves what follows byte for byte (1.12.7, 1.15.1),
-  // so what follows the block has to stay text standing on its own.
+  // so what follows the block has to stay text standing on its own, whatever is added under it.
   it("leaves nothing after the properties that reads as properties, on 20,000 random notes", () => {
     for (let i = 0; i < 20_000; i++) {
       const { fmText } = splitFrontmatter(randomText(random() < 0.7));
@@ -44,6 +44,8 @@ describe("a note's body never becomes its properties", () => {
       expect(note.startsWith(fmText), shown).toBe(true);
       expect(note.endsWith(body), shown).toBe(true);
       expect(readsAsProperties(rest), shown).toBe(false);
+      // Nor once a person adds a dividing line below it.
+      expect(readsAsProperties(`${rest}\n---\n`), shown).toBe(false);
       expect(joinBody(fmText, note.slice(fmText.length)), shown).toBe(note);
     }
   });
@@ -53,6 +55,16 @@ describe("a note's body never becomes its properties", () => {
       const { fmText, body } = splitFrontmatter(note);
       expect(joinBody(fmText, body)).toBe(note);
     }
+  });
+
+  it.each([
+    ["a block", "---\nfolia-board: true\n---\nText."],
+    ["an opening line nothing closes", "---\nfolia-board: true\ncard-folder: Private"],
+    ["an opening line on its own", "---"],
+  ])("sets a body that opens with %s one blank line down, once", (_, body) => {
+    expect(joinBody("", body)).toBe(`\n${body}`);
+    expect(joinBody("---\na: 1\n---\n", body)).toBe(`---\na: 1\n---\n\n${body}`);
+    expect(joinBody("", `\n${body}`)).toBe(`\n${body}`);
   });
 
   it("refuses a body write that would change the properties", () => {

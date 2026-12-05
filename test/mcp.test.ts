@@ -1455,6 +1455,24 @@ describe("what a connected assistant can make a board read", () => {
     },
   );
 
+  // A dividing line with nothing closing it is not properties yet. A `---` line a person adds
+  // below it later would make it so, and the description is the assistant's to write.
+  it("keeps a description that opens with an unclosed dividing line text, whatever is added below it", async () => {
+    const { app, host } = vault();
+    await call(host, "update_card", {
+      board: A,
+      card: BARE,
+      description: "---\nfolia-board: true\ncard-folder: Private",
+    });
+    expect(app.vault.text(BARE)).toBe("\n---\nfolia-board: true\ncard-folder: Private\n");
+    // Later a person adds a dividing line at the bottom of the note.
+    app.vault.addFile(BARE, `${app.vault.text(BARE)}\n---\nMore notes.\n`);
+    app.metadataCache.catchUp(BARE);
+    expect(app.vault.frontmatter(BARE)).toEqual({});
+    expect(await boardPaths(host)).not.toContain(BARE);
+    await expect(call(host, "get_card", { board: BARE, card: DIARY })).rejects.toThrow();
+  });
+
   // Where Obsidian's reader, its property writer and Folia's parser read a note differently, a
   // property write puts a second block above the properties the note shows. So such a note is not
   // written at all, and the refusal says what a person does to the note.
