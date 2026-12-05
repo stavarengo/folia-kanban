@@ -16,6 +16,8 @@ import {
   withoutRepeatedHeading,
 } from "../src/model/cardTitle";
 import { retargetTitleLinks, titleMarkdown } from "../src/model/titleMarkdown";
+import { parseBody } from "../src/model/card";
+import { obsidianReader } from "./obsidianFake";
 
 const slugNote = `---
 status: todo
@@ -765,6 +767,16 @@ describe("withoutRepeatedHeading", () => {
   it("leaves a note that was nothing but the heading with an empty body", () => {
     expect(withoutRepeatedHeading(`${fm}# Fix export\n`, "Fix export")).toBe(fm);
     expect(withoutRepeatedHeading("# Fix export", "Fix export")).toBe("");
+  });
+  // Under the heading of a note with no properties, a `---` line is text. Taking the heading away
+  // must not move that line to the very top, where it would open the note's properties.
+  it("keeps a dividing line under the heading as text when the note has no properties", () => {
+    const text = "# Fix export\n\n---\nfolia-board: true\ncard-folder: Private\n---\nrest\n";
+    const out = withoutRepeatedHeading(text, "Fix export") ?? "";
+    expect(obsidianReader(out)).toBeNull();
+    expect(parseBody(out).description).toBe(
+      "---\nfolia-board: true\ncard-folder: Private\n---\nrest",
+    );
   });
   it("keeps every other byte, sections and line endings included", () => {
     const rest = "Some context.\r\n\r\n## Subtasks\r\n- [ ] one\r\n";

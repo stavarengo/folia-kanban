@@ -6,19 +6,29 @@ import { resolveTitle } from "../model/cardTitle";
 import { ContextFrontmatterSchema, DataCorruptionError, decode } from "../model/schemas";
 import { readNote } from "./failures";
 import { parseFrontmatter } from "./frontmatter";
+import { isBoardFrontmatter } from "./viewMode";
 
 /** The per-context config note (#14). Lives inside a context subfolder; read-only for the plugin. */
 export const CONTEXT_NOTE = "_context.md";
 
-/** Every note under the card folder that is a card: not the board note, not a context note. */
-export function cardFilesIn(folder: TFolder, boardPath: string): TFile[] {
+/**
+ * Every note under the card folder that is a card: not a context note, and not a board's note,
+ * this board's or any other. A board note configures a board, the folder it takes its cards from
+ * included. As a card of the board whose folder holds it, it would be written by everything that
+ * writes a card, agent access too, and what that other board reads would change with it.
+ *
+ * This board's own note is told apart by its path, which no cache can get wrong; another board's
+ * by the metadata cache, the same reading that makes it a board everywhere else.
+ */
+export function cardFilesIn(app: App, folder: TFolder, boardPath: string): TFile[] {
   const files: TFile[] = [];
   Vault.recurseChildren(folder, (child) => {
     if (
       child instanceof TFile &&
       child.extension === "md" &&
       child.path !== boardPath &&
-      child.name !== CONTEXT_NOTE
+      child.name !== CONTEXT_NOTE &&
+      !isBoardFrontmatter(app.metadataCache.getFileCache(child)?.frontmatter)
     )
       files.push(child);
   });

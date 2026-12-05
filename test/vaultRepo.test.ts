@@ -432,6 +432,43 @@ describe("card-folder resolution against a live vault", () => {
     expect(board.config.cardFolder).toBe("basic");
     expect(Object.keys(board.cards)).toEqual(["basic/One.md"]);
   });
+
+  // A board's note configures that board. As a card of this one, its properties, the folder it
+  // takes its cards from among them, would be written by everything that writes a card.
+  it("never shows another board's note as a card, even when it sits in this board's card folder", async () => {
+    const { app, repo } = setup();
+    app.vault.addFile("basic/Cards/One.md", card("status: todo"));
+    app.vault.addFile(
+      "basic/Cards/Inner board.md",
+      note("folia-board: true\ncard-folder: ./Inner\ncolumns:\n  - todo"),
+    );
+    app.vault.addFile("basic/Cards/Inner/Two.md", card("status: todo"));
+    // Only `true` makes a note a board; this one is a card like any other.
+    app.vault.addFile("basic/Cards/Not a board.md", card('status: todo\nfolia-board: "true"'));
+
+    const board = await repo.loadBoard();
+
+    expect(Object.keys(board.cards).sort()).toEqual([
+      "basic/Cards/Inner/Two.md",
+      "basic/Cards/Not a board.md",
+      "basic/Cards/One.md",
+    ]);
+  });
+
+  it("never shows another board's note as a card before Obsidian has indexed it either", async () => {
+    const { app, repo } = setup();
+    app.vault.addFile("basic/Cards/One.md", card("status: todo"));
+    app.vault.addFile(
+      "basic/Cards/Inner board.md",
+      note("folia-board: true\ncard-folder: ./Inner\ncolumns:\n  - todo"),
+    );
+    // A note that appeared a moment ago: read from its text, as a card would be.
+    app.metadataCache.setFrontmatter("basic/Cards/Inner board.md", undefined);
+
+    const board = await repo.loadBoard();
+
+    expect(Object.keys(board.cards)).toEqual(["basic/Cards/One.md"]);
+  });
 });
 
 describe("what the adapter reads: file text vs metadataCache", () => {

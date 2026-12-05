@@ -51,7 +51,7 @@ async function notesWithRepeatedHeading(
   const config = await readBoardConfig(app, boardFile, boardPath);
   const { folder } = inspectCardFolder(app, config, boardPath);
   const found: TFile[] = [];
-  for (const file of folder === null ? [] : cardFilesIn(folder, boardPath)) {
+  for (const file of folder === null ? [] : cardFilesIn(app, folder, boardPath)) {
     if (cleaned(await app.vault.read(file), file.basename, config.titleMode) !== null)
       found.push(file);
   }

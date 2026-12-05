@@ -1,3 +1,4 @@
+import type { App } from "obsidian";
 import { describe, it, expect, vi } from "vitest";
 import { TOOLS } from "../src/mcp/tools";
 import { handleMessage, type ServerInfo } from "../src/mcp/protocol";
@@ -7,7 +8,10 @@ import { buildBoard } from "../src/model/board";
 import { resolveCardPath } from "../src/mcp/tool";
 import { PartlyWritten } from "../src/model/repo";
 import { isMine } from "../src/model/unread";
+import { vaultBoardHost } from "../src/obsidian/mcpService";
+import { DEFAULT_SETTINGS } from "../src/settings";
 import { FakeRepo } from "./fakeRepo";
+import { FakeApp, obsidianReader } from "./obsidianFake";
 
 const config: BoardConfig = {
   path: "Board.md",
@@ -920,9 +924,10 @@ describe("the frontmatter keys update_card will not write by hand", () => {
     ).rejects.toThrow(/makes a note a board/);
   });
 
-  // A column's `agent:` starts a program on this computer, and another board's note can sit in this
-  // board's card folder, where `update_card` reaches it. The card's own override is a value the
-  // launch hands to that program, so it is the user's to write, not an agent's.
+  // A column's `agent:` starts a program on this computer. No board's note is a card, so no tool
+  // reaches one, but a card a person later turns into a board by hand would bring its `columns`
+  // along. The card's own override is a value the launch hands to that program, so it is the
+  // user's to write, not an agent's.
   it.each([
     ["agent", "opus"],
     ["columns", ["todo", "done"]],
@@ -950,6 +955,207 @@ describe("the frontmatter keys update_card will not write by hand", () => {
     const board = await repo.loadBoard();
     expect(board.cards["Tasks/Ship it.md"]?.frontmatter).not.toHaveProperty("agent-run");
   });
+});
+
+describe("what a connected assistant can make a board read", () => {
+  // The tools reach the boards and the notes they use as cards, and nothing else. A board reads
+  // the folder its own note names, so that holds only while no tool write can make a note a board
+  // or change the folder a board names. These run the tools on the plugin's own vault host, where
+  // a note's properties are what Obsidian reads at the top of its text.
+  const BOARD_A =
+    "---\nfolia-board: true\ncard-folder: Work/Cards\ncolumns:\n  - todo\n  - done\n---\n";
+  const BOARD_B =
+    "---\nfolia-board: true\ncard-folder: Work/Cards/B\ncolumns:\n  - todo\n  - done\n---\n";
+  const A = "Work/Board A.md";
+  const B = "Work/Cards/Board B.md";
+  const BARE = "Work/Cards/Bare card.md";
+  const DIARY = "Private/Diary.md";
+
+  function vault() {
+    const app = new FakeApp();
+    app.vault.addFile(A, BOARD_A);
+    app.vault.addFile("Work/Cards/Ordinary card.md", "---\nstatus: todo\n---\nJust a card.\n");
+    // Another board, whose note sits in Board A's card folder.
+    app.vault.addFile(B, BOARD_B);
+    app.vault.addFile("Work/Cards/B/B card.md", "---\nstatus: todo\n---\nB's own card.\n");
+    // Written by hand, with nothing at the top: a card needs only a title.
+    app.vault.addFile(BARE, "Body only, no properties.\n");
+    app.vault.addFile(DIARY, "---\nmood: tired\n---\nA private note that is on no board.\n");
+    const host = vaultBoardHost({
+      app: app as unknown as App,
+      getSettings: () => DEFAULT_SETTINGS,
+    });
+    return { app, host };
+  }
+
+  const boardPaths = async (host: BoardHost) =>
+    ((await call(host, "list_boards", {})) as { boards: { path: string }[] }).boards.map(
+      (b) => b.path,
+    );
+
+  /** Every card path a board's listing names, nested ones included. */
+  async function cardsOn(host: BoardHost, board: string): Promise<string[]> {
+    interface Listed {
+      path: string;
+      children?: Listed[];
+    }
+    const listing = (await call(host, "get_board", { board })) as {
+      columns: { cards: Listed[] }[];
+    };
+    const walk = (cards: Listed[]): string[] =>
+      cards.flatMap((c) => [c.path, ...walk(c.children ?? [])]);
+    return walk(listing.columns.flatMap((c) => c.cards));
+  }
+
+  /** The boards through which `get_card` hands back the note at `path`. */
+  async function boardsReading(host: BoardHost, path: string): Promise<string[]> {
+    const reading: string[] = [];
+    for (const board of await boardPaths(host)) {
+      const read = await call(host, "get_card", { board, card: path }).then(
+        () => true,
+        () => false,
+      );
+      if (read) reading.push(board);
+    }
+    return reading;
+  }
+
+  it("lists another board's note as a board, and never as a card of the board whose folder holds it", async () => {
+    const { host } = vault();
+    expect((await boardPaths(host)).sort()).toEqual([B, A].sort());
+    expect((await cardsOn(host, A)).sort()).toEqual(
+      ["Work/Cards/B/B card.md", BARE, "Work/Cards/Ordinary card.md"].sort(),
+    );
+    for (const board of await boardPaths(host))
+      for (const other of await boardPaths(host))
+        expect(await cardsOn(host, board), `${other} on ${board}`).not.toContain(other);
+  });
+
+  it.each([
+    ...["card-folder", "card_folder", "card-title", "card_title", "folia-view", "priorities"].map(
+      (key) =>
+        [
+          `update_card setting ${key}`,
+          "update_card",
+          { properties: { [key]: "Private" } },
+        ] as const,
+    ),
+    ["update_card setting relations", "update_card", { properties: { relations: ["blocks"] } }],
+    ["update_card rewriting its text", "update_card", { description: "Rewritten." }],
+    ["update_card retitling it", "update_card", { title: "Renamed board" }],
+    ["add_comment", "add_comment", { text: "Seen.", author: "assistant" }],
+    ["add_subtask", "add_subtask", { text: "One more step" }],
+    ["set_subtask_done", "set_subtask_done", { index: 0, text: "One more step", done: true }],
+    ["move_card", "move_card", { column: "done" }],
+  ] as const)(
+    "refuses %s on another board's note reached through a board whose folder holds it",
+    async (_case, tool, args) => {
+      const { app, host } = vault();
+      await expect(call(host, tool, { board: A, card: B, ...args })).rejects.toThrow(
+        /No card "Work\/Cards\/Board B\.md"/,
+      );
+      expect(app.vault.text(B)).toBe(BOARD_B);
+      expect(await boardsReading(host, DIARY)).toEqual([]);
+    },
+  );
+
+  // At the very top of a note, a `---` line opens the note's properties, which is where
+  // `folia-board` and `card-folder` live. Obsidian reads a lone carriage return as a line break
+  // there too, so all three line endings are tried.
+  it.each([
+    ["\\n", "\n"],
+    ["\\r\\n", "\r\n"],
+    ["\\r", "\r"],
+  ])(
+    "keeps a description as text on a card with no properties, its lines ending in %s",
+    async (_eol, eol) => {
+      const { app, host } = vault();
+      const description = ["---", "folia-board: true", "card-folder: Private", "---", "hello"].join(
+        eol,
+      );
+      await call(host, "update_card", { board: A, card: BARE, description });
+      // Obsidian reads the note again a moment after any write; this is that moment.
+      app.metadataCache.catchUp(BARE);
+
+      expect(obsidianReader(app.vault.text(BARE) ?? "")).toBeNull();
+      expect(await boardPaths(host)).not.toContain(BARE);
+      expect(await boardsReading(host, DIARY)).toEqual([]);
+      const read = (await call(host, "get_card", { board: A, card: BARE })) as {
+        description: string;
+        frontmatter: Record<string, unknown>;
+      };
+      expect(read.frontmatter).toEqual({});
+      expect(read.description.replace(/\r\n?/g, "\n")).toBe(description.replace(/\r\n?/g, "\n"));
+    },
+  );
+
+  it("keeps a new card's description as text too", async () => {
+    const { app, host } = vault();
+    const description = "---\nfolia-board: true\ncard-folder: Private\n---\nhello";
+    const { path } = (await call(host, "create_card", {
+      board: A,
+      title: "Made here",
+      column: "todo",
+      description,
+    })) as { path: string };
+    app.metadataCache.catchUp(path);
+
+    expect(await boardPaths(host)).not.toContain(path);
+    expect(await boardsReading(host, DIARY)).toEqual([]);
+    expect(
+      ((await call(host, "get_card", { board: A, card: path })) as { description: string })
+        .description,
+    ).toBe(description);
+  });
+
+  it("still edits a card written by hand with nothing at the top", async () => {
+    const { app, host } = vault();
+    await call(host, "update_card", {
+      board: A,
+      card: BARE,
+      description: "New words.",
+      properties: { area: "home" },
+    });
+    app.metadataCache.catchUp(BARE);
+    const read = (await call(host, "get_card", { board: A, card: BARE })) as {
+      description: string;
+      frontmatter: Record<string, unknown>;
+    };
+    expect(read.description).toBe("New words.");
+    expect(read.frontmatter).toEqual({ area: "home" });
+    const { path } = (await call(host, "update_card", {
+      board: A,
+      card: BARE,
+      title: "Bare card, renamed",
+    })) as { path: string };
+    expect(path).toBe("Work/Cards/Bare card, renamed.md");
+  });
+
+  // A description may open with a dividing line, `---` in Markdown, and lines between two of them.
+  // It stays exactly that, on a card with properties and on one without, and saving it again
+  // changes nothing.
+  it.each([
+    ["with properties", "Work/Cards/Ordinary card.md", { status: "todo" }],
+    ["with nothing at the top", BARE, {}],
+  ])(
+    "keeps a description that opens with a dividing line, on a card %s",
+    async (_case, card, frontmatter) => {
+      const { app, host } = vault();
+      const description = "---\nBetween two dividing lines.\n---\nThen the rest.";
+      await call(host, "update_card", { board: A, card, description });
+      app.metadataCache.catchUp(card);
+      const once = app.vault.text(card);
+      const read = (await call(host, "get_card", { board: A, card })) as {
+        description: string;
+        frontmatter: Record<string, unknown>;
+      };
+      expect(read.description).toBe(description);
+      expect(read.frontmatter).toEqual(frontmatter);
+
+      await call(host, "update_card", { board: A, card, description });
+      expect(app.vault.text(card)).toBe(once);
+    },
+  );
 });
 
 describe("the values a card's own fields will and will not take", () => {

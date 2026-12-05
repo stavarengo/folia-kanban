@@ -73,6 +73,32 @@ export function frontmatterYaml(text: string): string | null {
   return FRONTMATTER_RE.exec(text)?.[1] ?? null;
 }
 
+/**
+ * The frontmatter Obsidian's metadata reader takes off the top of `text`, or `null` for none. It
+ * reads a lone carriage return as a line break, which `FRONTMATTER_RE` does not; on every other
+ * note the two agree, so the rule is that one, read the way Obsidian reads line breaks.
+ */
+function readerFrontmatter(text: string): string | null {
+  return frontmatterYaml(text.replace(/\r\n?/g, "\n"));
+}
+
+/**
+ * The note `original` becomes once its body is rewritten: the frontmatter `splitFrontmatter` took
+ * off it, then `body`. Rewriting the body never changes the frontmatter Obsidian reads: when the
+ * new text would show Obsidian a block `original` did not have, such as a description whose first
+ * lines read `---` … `---`, or one left on top by a removed heading, the body is set one blank line
+ * down, where it stays text. A note's frontmatter is what makes it a board and names the folder
+ * that board reads, and a body edit is how a card's text is written, by the board and by agent
+ * access alike.
+ */
+export function joinBody(fmText: string, body: string, original: string): string {
+  const note = fmText + body;
+  if (fmText !== "") return note;
+  const read = readerFrontmatter(note);
+  if (read === null || read === readerFrontmatter(original)) return note;
+  return `${bodyCr(body, body)}\n${body}`;
+}
+
 /** What a frontmatter block parsed to, checked: nothing is "no fields", and anything else must be a mapping. */
 export function frontmatterRecord(data: unknown): Record<string, unknown> {
   // An empty frontmatter block (`---` straight after `---`) is legitimately "no fields".
@@ -409,7 +435,7 @@ function withBody(text: string, fn: (body: string) => string): string {
         ? "\r\n"
         : "\n"
       : "";
-  return fmText + gap + next;
+  return joinBody(fmText, gap + next, text);
 }
 
 /**

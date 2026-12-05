@@ -87,6 +87,7 @@ import { collectPropertyNames } from "./propertyNames";
 import { watchFileOps, watchVault } from "./vaultEvents";
 import { applyMove } from "./applyMove";
 import { StatusReporter, type RepositoryOptions } from "./repositoryOptions";
+import { isBoardFrontmatter } from "./viewMode";
 
 export class VaultRepository implements CardRepository {
   private writer: NoteWriter;
@@ -147,8 +148,12 @@ export class VaultRepository implements CardRepository {
     );
     this.cardFolderPrefix = config.cardFolder + "/";
     const cards: Card[] = [];
-    for (const f of folder === null ? [] : cardFilesIn(folder, this.boardPath))
-      cards.push(await readCard(this.app, f, config.titleMode));
+    for (const f of folder === null ? [] : cardFilesIn(this.app, folder, this.boardPath)) {
+      const card = await readCard(this.app, f, config.titleMode);
+      // A board note the metadata cache has not indexed yet passes `cardFilesIn`, and `readCard`
+      // reads its properties from its text instead: it is no card either.
+      if (!isBoardFrontmatter(card.frontmatter)) cards.push(card);
+    }
     // buildBoard derives each card's `context` from its path; carry the configs alongside.
     const board = buildBoard(
       config,
@@ -413,7 +418,7 @@ export class VaultRepository implements CardRepository {
         retry: options.retry === true,
         cards: () => {
           const folder = this.app.vault.getFolderByPath(config.cardFolder);
-          return folder === null ? [] : cardFilesIn(folder, this.boardPath);
+          return folder === null ? [] : cardFilesIn(this.app, folder, this.boardPath);
         },
       });
     });

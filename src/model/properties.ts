@@ -119,8 +119,9 @@ const FOLIA_PROPERTIES = [
   { key: "card-folder", scope: "board" },
   { key: "card-title", scope: "board" },
   { key: "folia-view", scope: "board" },
-  // Refused because another board's note can sit in this board's card folder, where `update_card`
-  // reaches it: a column's `agent:` starts programs, and `columns` carries it.
+  // A column's `agent:` starts programs, and `columns` carries it. No board's note is ever a card
+  // (`cardFilesIn`), so no tool reaches one; refused all the same, so a card a person later turns
+  // into a board by hand does not arrive carrying an agent's column configuration.
   { key: "columns", scope: "board", toolRefusal: AGENT_CONFIG_REFUSAL },
   { key: "priorities", scope: "board" },
   { key: "relations", scope: "board" },

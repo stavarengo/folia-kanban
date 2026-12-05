@@ -26,6 +26,7 @@ import {
 import { parseFrontmatter } from "../src/obsidian/frontmatter";
 import { historyAllows } from "../src/model/history";
 import type { LineRef } from "../src/model/types";
+import { obsidianReader } from "./obsidianFake";
 
 const SAMPLE_CARD = `---
 type: task
@@ -248,6 +249,51 @@ describe("setDescription", () => {
     expect(setDescription(`${fm}\n\n\n## Subtasks\n- [ ] one\n`, "Hello")).toBe(
       `${fm}\nHello\n\n## Subtasks\n- [ ] one\n`,
     );
+  });
+
+  // At the very top of a note, a `---` line opens the note's properties; Obsidian reads a lone
+  // carriage return as a line break there too. A description is text wherever it starts.
+  it.each([
+    ["\\n", "\n"],
+    ["\\r\\n", "\r\n"],
+    ["\\r", "\r"],
+  ])("never gives a note with no properties a properties block, lines ending in %s", (_, eol) => {
+    const description = ["---", "folia-board: true", "card-folder: Private", "---", "hi"].join(eol);
+    for (const note of ["", "Body only.\n", "Old.\r\n", "Old.\n\n## Comments\n- _t:_ hi\n"]) {
+      const out = setDescription(note, description);
+      expect(obsidianReader(out), JSON.stringify(out)).toBeNull();
+      expect(splitFrontmatter(out).fmText, JSON.stringify(out)).toBe("");
+      expect(parseBody(out).description.replace(/\r\n?/g, "\n")).toBe(
+        description.replace(/\r\n?/g, "\n"),
+      );
+      // Saved again, unedited, it changes nothing: the gap above it is not added twice.
+      expect(setDescription(out, parseBody(out).description), JSON.stringify(out)).toBe(out);
+    }
+  });
+
+  // Obsidian reads properties off a note whose lines end in a lone carriage return; the model's own
+  // splitter does not (docs/decisions.md, "The model splits frontmatter itself"). An edit that
+  // leaves the top of such a note alone must leave those properties where Obsidian reads them.
+  it("keeps the properties Obsidian reads on a note with lone carriage returns, edit after edit", () => {
+    const note = "---\rstatus: doing\r---\rBody.";
+    for (const out of [
+      appendComment(note, "hi", "2026-12-05 10:00"),
+      addTodo(note, "one"),
+      setDescription(note, "---\rstatus: doing\r---\rNew body."),
+    ])
+      expect(obsidianReader(out)?.yaml, JSON.stringify(out)).toBe("status: doing");
+    expect(obsidianReader(setDescription(note, "---\rstatus: done\r---\rNew body."))).toBeNull();
+  });
+
+  it("leaves a lone dividing line on top where nothing below closes it into properties", () => {
+    expect(setDescription("Old.\n", "---\nThen words.")).toBe("---\nThen words.\n");
+  });
+
+  it("writes a description that opens with a dividing line straight under existing properties", () => {
+    const description = "---\nBetween two dividing lines.\n---\nThen the rest.";
+    const out = setDescription(`${fm}Old.\n`, description);
+    expect(out).toBe(`${fm}${description}\n`);
+    expect(parseBody(out).description).toBe(description);
   });
 });
 
