@@ -116,7 +116,8 @@ function subtaskMoveHistory(
   from: string | null,
   to: string | null,
 ): string {
-  return `Moved subtask "${line.text || "todo"}" from ${columnTitle(board.config, from ?? "\u2014")} to ${columnTitle(board.config, to ?? "\u2014")}`;
+  const subtask = line.text ? `subtask "${line.text}"` : "an empty subtask";
+  return `Moved ${subtask} from ${columnTitle(board.config, from ?? "\u2014")} to ${columnTitle(board.config, to ?? "\u2014")}`;
 }
 
 /**

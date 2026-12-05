@@ -1848,14 +1848,14 @@ describe("buildBoard's full output on one board holding every kind of placement"
     const line = subtaskRef(nest, "Tasks/K.md", 0);
     if (!line || !isTodoLine(line)) throw new Error("no todo 0 in K");
 
-    it("names an untitled todo, and a home that is no column, in its history", () => {
+    it("records a move of an empty subtask even when its home has no column", () => {
       expect(moveSubtask(nest, "Tasks/K.md", line, null)).toEqual({
         path: "Tasks/K.md",
         setSubtaskStatus: { index: 0, text: "", occurrence: 0, claim: "doing", status: null },
-        history: 'Moved subtask "todo" from Doing to —',
+        history: "Moved an empty subtask from Doing to —",
       });
       expect(moveSubtask(nest, "Tasks/K.md", line, "done")?.history).toBe(
-        'Moved subtask "todo" from Doing to Done',
+        "Moved an empty subtask from Doing to Done",
       );
     });
 
