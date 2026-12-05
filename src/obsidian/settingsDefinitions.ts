@@ -1,6 +1,7 @@
 import type { Setting, SettingDefinition, SettingDefinitionItem } from "obsidian";
 import { isBindAddress, normalizeBindAddress } from "../bindAddress";
 import {
+  AGENT_ACCESS_ALIAS,
   CARD_NEXT_TODOS_MAX,
   EXTRA_ALIASES,
   MCP_TOKEN_COPY,
@@ -266,14 +267,14 @@ function tokenRows(ctx: RowContext): SettingDefinition[] {
     {
       name: MCP_TOKEN_COPY.name,
       desc: MCP_TOKEN_COPY.desc,
-      aliases: [heading, "mcp", "token", "bearer"],
+      aliases: [heading, AGENT_ACCESS_ALIAS, "mcp", "token", "bearer"],
       action: actions.copy,
       disabled: off,
     },
     {
       name: MCP_TOKEN_REGENERATE.name,
       desc: MCP_TOKEN_REGENERATE.desc,
-      aliases: [heading, "mcp", "token", "regenerate", "revoke"],
+      aliases: [heading, AGENT_ACCESS_ALIAS, "mcp", "token", "regenerate", "revoke"],
       action: actions.regenerate,
       disabled: off,
     },

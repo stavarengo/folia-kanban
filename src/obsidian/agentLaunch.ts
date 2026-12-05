@@ -76,7 +76,7 @@ export interface LaunchHost {
 
 /** The notice for a launch that found no server to hand its agent. */
 export function noServerNotice(title: string): string {
-  return `Folia Kanban: no agent was started for "${title}": agent access (MCP) is off, restarting, or its server is not running. Turn it on under Settings → Folia Kanban → Agent access (MCP), then move the card in again.`;
+  return `Folia Kanban: no agent was started for "${title}": agent access is off, restarting, or its server is not running. Turn on Enable agent access under Settings → Folia Kanban → AI assistant access, then move the card in again.`;
 }
 
 /**

@@ -173,6 +173,25 @@ describe("settingDefinitions", () => {
     }
   });
 
+  // The agent-access heading was reworded for people who do not know what MCP is. Someone who
+  // learned the old heading should still land on the same rows by searching for it.
+  it("finds the agent-access rows by the words of the heading they used to sit under", () => {
+    const agentAccess = rowsOf(definitions).filter(
+      ({ heading }) => heading === SETTING_GROUPS.find((g) => g.id === "agentAccess")?.heading,
+    );
+    expect(agentAccess.map(({ row }) => row.name)).toEqual([
+      ...["mcpEnabled", "mcpPort", "mcpBindAddress"].map(
+        (k) => SETTING_COPY[k as EditableSettingKey].name,
+      ),
+      MCP_TOKEN_COPY.name,
+      MCP_TOKEN_REGENERATE.name,
+    ]);
+    for (const { row } of agentAccess) {
+      expect(row.aliases ?? [], row.name).toContain("agent access");
+      expect(row.aliases ?? [], row.name).toContain("mcp");
+    }
+  });
+
   // `renderRow` in src/obsidian/settingTab.ts casts a "held" row's key to `HeldFieldKey`. A third held row added
   // to the controls without being added to that type would make the cast lie, silently.
   it("holds exactly the fields the held-field type names", () => {
@@ -455,7 +474,7 @@ describe("the agent-access token rows", () => {
 describe("the agents-in-columns rows", () => {
   it("sit under their own heading, after agent access, greyed until agent access is on", () => {
     const headings = SETTING_GROUPS.map((g) => g.heading);
-    expect(headings.indexOf("Agents in columns")).toBe(headings.indexOf("Agent access (MCP)") + 1);
+    expect(headings.indexOf("Agents in columns")).toBe(headings.indexOf("AI assistant access") + 1);
     for (const key of ["agentCommand", "agentPrompt", "agentDelay"] as const) {
       expect(isRowDisabled(key, DEFAULT_SETTINGS), key).toBe(true);
       expect(isRowDisabled(key, { ...DEFAULT_SETTINGS, mcpEnabled: true }), key).toBe(false);

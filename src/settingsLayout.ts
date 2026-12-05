@@ -134,7 +134,7 @@ export const SETTING_COPY = {
   },
   mcpEnabled: {
     name: "Enable agent access",
-    desc: "Let AI agents read and change the boards in this vault through an MCP server the plugin hosts on this computer. Every change an agent makes goes through the board's own rules, so cards get the same history lines they get when you edit them by hand. It listens on this computer only (127.0.0.1) unless you change the bind address below. Desktop only; off until you turn it on. See docs/mcp.md for how to connect a client.",
+    desc: "Let an AI assistant read and change the boards and cards in this vault. Its changes show in a card's history the same way yours do. At the usual settings, only programs on this computer can connect. Off until you turn it on. See docs/ai-assistant.md for how to connect your assistant.",
   },
   mcpPort: {
     name: "Server port",
@@ -142,7 +142,7 @@ export const SETTING_COPY = {
   },
   mcpBindAddress: {
     name: "Bind address",
-    desc: `The address the server listens on. ${MCP_DEFAULT_BIND_ADDRESS} (the default) keeps it on this computer: nothing else can reach it, whatever the network. Any other address — 0.0.0.0 for every IPv4 address this computer has, :: for every address, or one particular interface — puts the board on that network, where any machine that can reach the address and holds the token can read and change every board in this vault${AGENT_REACH_MARK}. Use it when the client runs somewhere else (a container reaches its host through the gateway address, never through the host's loopback), and know that the token is then the only thing in the way. An IP address, not a name: 0.0.0.0 asks for every IPv4 address this computer has and :: for every address it has, while anything else has to be one it actually has, or the server will not start. Only used while agent access is on.`,
+    desc: `Where agent access can be reached from. Leave it at ${MCP_DEFAULT_BIND_ADDRESS}, the default, so that only programs on this computer can connect. With any other address, another computer that can reach it and has the agent token can read and change every board in this vault${AGENT_REACH_MARK}. Only used while agent access is on. Read docs/mcp.md before you change it.`,
   },
   agentCommand: {
     name: "Command",
@@ -246,7 +246,7 @@ export const SETTING_GROUPS = [
   { id: "identity", heading: "Comments and history", keys: ["userName", "historyScope"] },
   {
     id: "agentAccess",
-    heading: "Agent access (MCP)",
+    heading: "AI assistant access",
     keys: ["mcpEnabled", "mcpPort", "mcpBindAddress"],
   },
   {
@@ -274,6 +274,10 @@ export function isGroupShown(id: SettingGroupSpec["id"], settings: KanbanSetting
  * "cards on the board", and the heading above it is not indexed. Each row therefore carries its own
  * heading plus whatever it used to be called, so a search that used to land on it still does.
  */
+
+/** What the agent-access heading used to say, kept on its rows so the old words still find them. */
+export const AGENT_ACCESS_ALIAS = "agent access";
+
 export const EXTRA_ALIASES: Partial<Record<EditableSettingKey, readonly string[]>> = {
   boardNoteDefaultView: ["default view", "folia-view", "markdown editor"],
   addCardFlow: ["add card button", "new card", "inline"],
@@ -285,11 +289,18 @@ export const EXTRA_ALIASES: Partial<Record<EditableSettingKey, readonly string[]
   boardSetupCommands: ["board setup", "create board", "convert to board"],
   boardSetupFileMenu: ["board setup", "create board", "convert to board", "file explorer"],
   boardSetupEditorMenu: ["board setup", "convert to board", "right-click"],
-  mcpEnabled: ["mcp", "agent", "server"],
+  mcpEnabled: [AGENT_ACCESS_ALIAS, "mcp", "agent", "server"],
   // Taken from the defaults rather than typed out again: a release that moves either would
   // otherwise leave the search pointing at a value nothing uses.
-  mcpPort: ["mcp", "port", String(DEFAULT_SETTINGS.mcpPort)],
-  mcpBindAddress: ["mcp", "bind", MCP_DEFAULT_BIND_ADDRESS, "loopback", "network"],
+  mcpPort: [AGENT_ACCESS_ALIAS, "mcp", "port", String(DEFAULT_SETTINGS.mcpPort)],
+  mcpBindAddress: [
+    AGENT_ACCESS_ALIAS,
+    "mcp",
+    "bind",
+    MCP_DEFAULT_BIND_ADDRESS,
+    "loopback",
+    "network",
+  ],
   agentCommand: ["agent", "launch", "tmux", "claude", "shell", "agent-run"],
   agentPrompt: ["agent", "instructions", "claude"],
   agentDelay: ["agent", "countdown", "delay", "grace", "cancel"],
