@@ -1,6 +1,6 @@
 # Agent access: technical reference
 
-This page is the full technical detail of agent access: settings, network use, connecting a client by hand, every tool and its limits. For what it is and how to turn it on, start with [Connect your AI assistant](ai-assistant.md). If you came here from Folia's settings to connect a client, go to [Connecting a client](#connecting-a-client).
+This page is the full technical detail of agent access: settings, network use, connecting a client by hand, every tool and its limits. For what it is and how to turn it on, start with [Connect your AI assistant](ai-assistant.md). If you came here from the **Bind address** setting, go to [Moving it off this computer](#moving-it-off-this-computer).
 
 ## In short
 
@@ -13,13 +13,13 @@ This page is the full technical detail of agent access: settings, network use, c
 
 ## Turning it on
 
-**Settings → Folia Kanban**, under the **Agent access (MCP)** heading:
+**Settings → Folia Kanban**, under the **AI assistant access** heading:
 
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-settings.dark.png">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-settings.light.png">
-  <img alt="The Agent access (MCP) settings: Enable agent access switched on, Server port 27125, Bind address 127.0.0.1, then the Agent token and Replace the token rows" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-settings.dark.png">
+  <img alt="The AI assistant access settings: Enable agent access switched on, Server port 27125, Bind address 127.0.0.1, then the Agent token and Replace the token rows" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-settings.dark.png">
 </picture>
 </p>
 

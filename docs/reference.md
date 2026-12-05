@@ -10,7 +10,7 @@ The keyboard and mouse actions, board and card properties, and every setting and
 | Move a card | Drag it. Or focus it, press Space, move it with the arrow keys and press Space again to drop it. Escape cancels. [More ways to move a card](features/move-cards.md#move-it-with-the-keyboard) |
 | Open a card | Click it, or press Enter on a focused card |
 | Open the card menu | Right-click a card or press Menu or Shift+F10 on a focused card. **Open details**, **Rename**, **Mark done** (unfinished card and a Done column), **Assign to me** or **Unassign me** (with **Your name** set), **Open note**, **Priority**, **Move up**, **Move down**, **Copy path**, **Copy path relative to vault**, **Copy path relative to board folder**, **Copy base name**, **Add subcard**, **Delete card** |
-| Act on a subtask shown on a card | Right-click it for **Mark done**, **Remove todo**, **Move to** a column or **With its card**, and **Open card** |
+| Act on a subtask shown on a card | Right-click it for **Mark done**, **Remove subtask**, **Move to** a column or **With its card**, and **Open card** |
 | Open the column menu | The column's ⋯ button: **Edit column…**, **Collapse all subitems**, **Expand all subitems**, **Move left**, **Move right** and **Delete column** |
 | Rename or reorder a column | Click its title to rename it, or drag the title to move it |
 | Pan sideways | Shift+drag anywhere, or drag with the middle button. Settings → **Horizontal drag** can make a plain drag on empty space pan instead |
@@ -77,14 +77,14 @@ Settings, under Settings → **Folia Kanban**, with defaults in brackets:
   - **Board setup in the file menu**: offer **New Folia board** on folders and **Convert to Folia board** on notes (on).
   - **Board setup in the editor menu**: offer **Convert to Folia board** in the editor's right-click menu (on).
 - Cards on the board
-  - **Next todos shown**: how many of a card's next undone todos its tile previews, 0 to 5 (0).
+  - **Next subtasks shown**: how many of a card's next unticked subtasks its tile previews, 0 to 5 (0).
   - **Subitems default state**: whether nested subitems start expanded or collapsed (Expanded).
 - Adding cards
   - **Add-card flow**: Inline, Inline, then open details, or Open details to create (Inline).
 - Comments and history
   - **Your name**: signs your comments and is who "me" means (empty).
   - **What history records**: Moves only, Structural changes or Everything (Everything).
-- Agent access (MCP)
+- AI assistant access
   - **Enable agent access** (off), **Server port** (27125), **Bind address** (127.0.0.1), **Agent token** and **Replace the token**.
 - Agents in columns, shown only while the Experimental switch is on
   - **Command**, **Prompt** and **Wait before starting** (10 seconds, 0 to 60).

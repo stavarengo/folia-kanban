@@ -42,7 +42,7 @@ Turning Folia's switch on and off is a click. Connecting an assistant is one tec
 ## Turn it on
 
 1. Open Obsidian's **Settings** and choose **Folia Kanban** in the list on the left.
-2. Under the heading **Agent access (MCP)**, switch on **Enable agent access**. The settings screen uses a few technical words here, and calls your assistant an "agent". The next two rows, **Server port** and **Bind address**, control where Folia accepts a connection. Leave them as they are.
+2. Under the heading **AI assistant access**, switch on **Enable agent access**. The switch calls your assistant an "agent". Leave the next two rows, **Server port** and **Bind address**, as they are.
 3. Further down, click the row **Agent token**. In older versions of Obsidian, click the **Copy token** button on that row instead. This copies your access key, the private key that lets your assistant in. Keep it as safe as a password. The row works only while **Enable agent access** is on.
 
 The switch from step 2:
@@ -51,7 +51,7 @@ The switch from step 2:
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-switch.dark.png">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-switch.light.png">
-  <img alt="Folia Kanban's settings under the heading Agent access (MCP), with Enable agent access switched on" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-switch.dark.png">
+  <img alt="Folia Kanban's settings under the heading AI assistant access, with Enable agent access switched on" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-ai-switch.dark.png">
 </picture>
 </p>
 

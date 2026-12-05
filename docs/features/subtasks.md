@@ -17,14 +17,14 @@ Above, the subcard "Draft the announcement" sits nested under "Plan the launch",
 ## Add a subtask
 
 1. Click the card to open its details.
-2. Find **Subtasks & subcards**, and click the box that says **Add a todo…**. The app calls a subtask a "todo" in a few places; it is the same thing.
+2. Find **Subtasks & subcards**, and click the box that says **Add a subtask…**.
 3. Type the step and press Enter.
 
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-subtasks-section.dark.png">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-subtasks-section.light.png">
-  <img alt="The Subtasks and subcards part of a card's details: a ticked subtask, a subcard, a subtask with a column chosen beside it, and the Add a todo and Add a subcard boxes at the bottom" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-subtasks-section.dark.png" width="560">
+  <img alt="The Subtasks and subcards part of a card's details: a ticked subtask, a subcard, a subtask with a column chosen beside it, and the Add a subtask and Add a subcard boxes at the bottom" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/docs-subtasks-section.dark.png" width="560">
 </picture>
 </p>
 
@@ -49,7 +49,7 @@ Folia makes a new card with that title, nested under the first one. Click its ti
 
 It now shows in that column on its own, marked with ↳ and the name of the card it belongs to. That card still counts it in its progress bar. To bring it back, choose **With this card** in the same list.
 
-Once it stands in a column, you can also drag it to another one. To move a subtask back from the board, right-click it and, under **Move to**, choose **With its card**, which does the same as **With this card**. The same menu has **Mark done**, **Remove todo** and **Open card**.
+Once it stands in a column, you can also drag it to another one. To move a subtask back from the board, right-click it and, under **Move to**, choose **With its card**, which does the same as **With this card**. The same menu has **Mark done**, **Remove subtask** and **Open card**.
 
 ## Fold them away
 
@@ -59,7 +59,7 @@ To fold or unfold every card in a column at once, click the column's ⋯ button 
 
 Two settings, under Settings → **Folia Kanban** → **Cards on the board**, change what you see:
 
-- **Next todos shown** shows a card's next unticked subtasks on the card itself, up to five. It starts at 0, which shows none.
+- **Next subtasks shown** shows a card's next unticked subtasks on the card itself, up to five. It starts at 0, which shows none.
 - **Subitems default state** chooses whether nested subitems start **Expanded** or **Collapsed**.
 
 ## Turn a subtask into a subcard
@@ -67,7 +67,7 @@ Two settings, under Settings → **Folia Kanban** → **Cards on the board**, ch
 There is no button that turns a subtask into a subcard. You can do it by clicking, but the new subcard goes to the end of the list:
 
 1. In the card's details, add a subcard with the same title, as in [Add a subcard](#add-a-subcard). If the old subtask was ticked, tick the new row's checkbox; if it had a column, choose that column again.
-2. Click the × beside the old subtask. A window asks **Remove todo**; click **Remove**.
+2. Click the × beside the old subtask. A window asks **Remove subtask**; click **Remove**.
 
 This next part is optional: if the place in the list does not matter, the steps above are enough. To keep its place in the list, this needs a small edit in the note's text. Make the subcard as in step 1, then right-click the card and choose **Open note**. Under `## Subtasks`, change the old line so that, after its checkbox, it holds nothing but a link to the new card, such as `- [ ] [[Draft the announcement]]`, and delete the line the subcard added at the end.
 
