@@ -204,7 +204,7 @@ export const moveCard = tool({
   name: "move_card",
   title: "Move a card",
   description:
-    "Move a card to a column, optionally to a given slot in it (0 is the top; leave it out to append, or to leave a card already in that column where it is). A move to where the card already stands writes nothing. Records the move in the card's history and keeps a parent's checklist box in step, the same way a drag does. A checklist line standing in a column of its own also needs its `line`, as get_board or get_card reported it.",
+    "Move a card to a column. For a card with its own note, pass `position` to choose a slot (0 is the top). Omit it to keep its slot in the same column or append it to a new one. Moving to the column its own `status` names with no change of slot leaves the card's note as it is. If the card only appears there because its status is missing or names no column, or because it is drawn inside its parent, the move writes its status, order and a history line. Moves are recorded in history and keep a parent's checklist box in step. For a checklist line, pass the `line` from get_board or get_card.",
   input,
   run: async (host, args) => {
     const { repo, board } = await openBoard(host, args.board);
