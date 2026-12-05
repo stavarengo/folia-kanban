@@ -26,11 +26,11 @@ Folia Kanban gives you a board and leaves the way you work to you. Call the colu
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.light.svg">
-  <img alt="Your vault holds your boards and their cards, and your other notes. Your AI assistant is outside the vault and reaches your boards and their cards through a door you open and can close. That door leads to your boards and their cards, not to your other notes." src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.dark.svg" width="560">
+  <img alt="Through a door you can open or close, your assistant can work on your boards and their cards. It cannot open your other notes through Folia. Obsidian can update links in those notes when a card file is renamed." src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.dark.svg" width="560">
 </picture>
 </p>
 
-**Optional, and off until you turn it on.** Switch it on, and a compatible AI assistant on this computer can work on your Folia boards with you: read the cards, add and move them, and leave comments. Folia lets it reach your boards and the notes they use as cards, and gives it no way to browse the rest of your vault.
+**Optional, and off until you turn it on.** Switch it on, and a compatible AI assistant on this computer can work on your Folia boards with you: read the cards, add and move them, and leave comments. Your assistant cannot open or read other notes through Folia. If it renames a card file, Obsidian can update links to that card in other notes when automatic link updates are on.
 
 | Through Folia, your assistant can | Folia gives it no way to |
 | --- | --- |
