@@ -1754,6 +1754,29 @@ describe("what a connected assistant can make a board read", () => {
     expect(app.vault.getFileByPath("Work/Cards/Renamed.md")).toBeNull();
   });
 
+  it("asks the cards linking to a heading-titled card before a new description can make its retitle a rename", async () => {
+    const { app, host } = vault();
+    const board = "Work/Headed board.md";
+    app.vault.addFile(
+      board,
+      "---\nfolia-board: true\ncard-folder: Work/Headed\ncard-title: heading\ncolumns: [todo, done]\n---\n",
+    );
+    const card = "Work/Headed/Titled.md";
+    const cardText = "---\nstatus: todo\n---\n# Titled by its heading\n\nBody.\n";
+    const linkingText = "﻿---\ntitle: See [[Titled]]\nstatus: todo\n---\nBody.\n";
+    app.vault.addFile(card, cardText);
+    app.vault.addFile("Work/Headed/Linking.md", linkingText);
+    await expect(
+      call(host, "update_card", { board, card, description: "No heading now.", title: "Renamed" }),
+    ).rejects.toThrow(/Linking\.md was left as it was/);
+    expect(app.vault.text(card)).toBe(cardText);
+    expect(app.vault.getFileByPath("Work/Headed/Renamed.md")).toBeNull();
+    // A retitle that only rewrites the heading writes no other card, and is not refused over one.
+    await call(host, "update_card", { board, card, title: "Retitled" });
+    expect(app.vault.text(card)).toBe(cardText.replace("Titled by its heading", "Retitled"));
+    expect(app.vault.text("Work/Headed/Linking.md")).toBe(linkingText);
+  });
+
   it("teaches the board no priority when the card it came with cannot be made", async () => {
     const { app, host } = vault();
     const board = "Work/Deep board.md";

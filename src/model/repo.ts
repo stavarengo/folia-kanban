@@ -333,8 +333,17 @@ export interface CardRepository {
   checkWritable(path: string, setting?: Partial<CardFrontmatter>): Promise<void>;
   /** Refuse what {@link applyMove} would refuse over a note it cannot write. */
   checkMove(mutation: CardMutation): Promise<void>;
-  /** Refuse what {@link renameCard} would refuse before it writes, a note it cannot write included. */
-  checkRename(path: string, newTitle: string, options?: { retry?: boolean }): Promise<void>;
+  /**
+   * Refuse what {@link renameCard} would refuse before it writes, a note it cannot write included.
+   * `withDescription` says the same change replaces the card's description first, which on a board
+   * reading titles from headings can take the heading away and leave the retitle a rename: the
+   * cards whose titles link to the card are then asked as well.
+   */
+  checkRename(
+    path: string,
+    newTitle: string,
+    options?: { retry?: boolean; withDescription?: boolean },
+  ): Promise<void>;
   /**
    * Refuse a board's note that {@link rememberPriorities} or {@link setColumns} would write and
    * cannot. A change that would leave the note as it is is not refused.

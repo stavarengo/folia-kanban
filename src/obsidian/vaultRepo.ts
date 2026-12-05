@@ -88,6 +88,8 @@ import { watchFileOps, watchVault } from "./vaultEvents";
 import { applyMove, checkMove } from "./applyMove";
 import { StatusReporter, type RepositoryOptions } from "./repositoryOptions";
 
+type RenameCheck = { retry?: boolean; withDescription?: boolean };
+
 export class VaultRepository implements CardRepository {
   private writer: NoteWriter;
   /**
@@ -431,20 +433,20 @@ export class VaultRepository implements CardRepository {
     return this.titled(async () => (await this.retitle(path, newTitle, options))());
   }
 
-  async checkRename(path: string, newTitle: string, options: { retry?: boolean } = {}) {
+  async checkRename(path: string, newTitle: string, options: RenameCheck = {}) {
     await this.titled(() => this.retitle(path, newTitle, options));
   }
 
   /** The retitle of `path`, worked out and asked of every note it writes, ready to write. */
-  private async retitle(path: string, newTitle: string, options: { retry?: boolean }) {
-    const file = this.file(path);
+  private async retitle(path: string, newTitle: string, options: RenameCheck) {
     const title = normalizeTitle(newTitle);
     // A blank title is a no-op, per the CardRepository contract.
     if (!title) return () => Promise.resolve(path);
     const config = await this.readConfig();
-    return prepareRetitle({ app: this.app, writer: this.writer }, file, title, {
+    return prepareRetitle({ app: this.app, writer: this.writer }, this.file(path), title, {
       titleMode: config.titleMode,
       retry: options.retry === true,
+      withDescription: options.withDescription === true,
       // A card that cannot be read holds no title to rewrite, and is no reason this retitle fails.
       cards: async () => {
         const folder = this.app.vault.getFolderByPath(config.cardFolder);

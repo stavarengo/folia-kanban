@@ -336,6 +336,8 @@ export interface RetitleOptions {
   retry: boolean;
   /** The board's cards, whose titles may link to the one being renamed. */
   cards: () => Promise<readonly CardNote[]>;
+  /** See `CardRepository.checkRename`: a description is written first, so ask the linking cards. */
+  withDescription?: boolean;
 }
 
 /** The vault path of the folder a note sits in; `""` for the vault's own folder. */
@@ -421,6 +423,9 @@ export async function prepareRetitle(
   if (source === "heading") {
     const heading = { was: current, title };
     await retitleInHeading(files, file.path, { ...heading, check: true });
+    if (options.withDescription)
+      for (const card of titleLinksTo(files.app, file, await options.cards()).keys())
+        await files.writer.checkWritable(card.path);
     return async () => {
       await retitleInHeading(files, file.path, { ...heading, check: false });
       return file.path;

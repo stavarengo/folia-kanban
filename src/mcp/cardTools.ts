@@ -322,7 +322,10 @@ const updateCard = tool({
     const priority = args.priority?.trim();
     if (priority) await repo.checkBoardNote({ priorities: [priority] });
     if (args.title !== undefined)
-      await repo.checkRename(path, args.title, { retry: args.retryTitle === true });
+      await repo.checkRename(path, args.title, {
+        retry: args.retryTitle === true,
+        withDescription: args.description !== undefined,
+      });
     await writeCardFields(repo, path, args);
     // Last, so a failed field write leaves the card where the caller last saw it, under the name
     // they addressed it by, rather than renamed with half the change applied.
