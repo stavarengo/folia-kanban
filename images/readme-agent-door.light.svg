@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="820" viewBox="0 0 400 328" role="img" aria-labelledby="title description" font-family="Arial, Helvetica, sans-serif">
   <title id="title">How your AI assistant reaches your boards</title>
-  <desc id="description">You can open or close a door between your AI assistant and all the Folia boards and their cards in your vault. That door leads to none of your other notes.</desc>
+  <desc id="description">You can open or close a door between your AI assistant and all the Folia boards and their cards in your vault. That door leads to your boards and their cards, not to your other notes.</desc>
   <rect x="0.5" y="0.5" width="399" height="327" rx="14" fill="#f6f3fa" stroke="#e1dce9"/>
   <g stroke-linejoin="round" stroke-linecap="round">
     <path d="M24 15H148Q153 15 157 19L168 30H191Q201 30 201 40V299Q201 312 188 312H27Q14 312 14 299V25Q14 15 24 15Z" fill="#fffefe"/>

@@ -86,7 +86,7 @@ columns:
 Every Markdown note in the card folder, and in every folder inside it, is a card on the board, with no tag or setting needed. The only exceptions are the note of any board and notes named `_context.md`.
 
 > [!WARNING]
-> Keep private notes out of a board's card folder and every folder inside it. Every note there becomes a card, and if you have [connected an AI assistant](ai-assistant.md), it can read your cards. Folia lets an assistant reach your boards and their cards, and none of your other notes. [What your assistant can and cannot do](ai-assistant.md#what-your-assistant-can-and-cannot-do) says more.
+> Keep private notes out of a board's card folder and every folder inside it. Every note there becomes a card, and if you have [connected an AI assistant](ai-assistant.md), it can read your cards. Folia lets an assistant reach your boards and their cards, and gives it no way to browse or read your other notes. [What your assistant can and cannot do](ai-assistant.md#what-your-assistant-can-and-cannot-do) says more.
 
 [Reference](reference.md#board-and-card-properties) lists the main properties of a board note, a column and a card.
 
