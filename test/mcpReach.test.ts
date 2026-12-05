@@ -765,12 +765,13 @@ describe("what agent access reaches, whatever the calls", () => {
   );
 
   afterAll(() => {
+    // Straight to the process's output: the runner keeps a passing test's console to itself.
     if (process.env["FOLIA_REACH_REPORT"] !== undefined)
-      console.log(
+      process.stdout.write(
         [...tally]
           .sort(([a], [b]) => a.localeCompare(b))
-          .map(([kind, n]) => `${kind}: ${n.ok} went through, ${n.refused} refused`)
-          .join("\n"),
+          .map(([kind, n]) => `${kind}: ${n.ok} went through, ${n.refused} refused\n`)
+          .join(""),
       );
     // A single seed, or a run cut shorter than the default, need not meet every kind of call.
     if (ONLY !== undefined || RUNS * STEPS < 2400) return;
