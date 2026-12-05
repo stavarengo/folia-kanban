@@ -50,18 +50,9 @@ const propertyValue = z.union([
   z.array(scalarPropertyValue),
 ]);
 
-/**
- * A due date, in the one format the board reads. The detail panel writes it from a date picker and
- * so cannot produce anything else; a tool that says `YYYY-MM-DD` and then accepts "next Friday"
- * would put a value in the frontmatter that every date sort and overdue badge silently misreads.
- * Stated as a pattern so it reaches the agent in the published schema, not only on a failed call.
- */
-const dueDate = z
-  .string()
-  .regex(
-    /^\d{4}-\d{2}-\d{2}$/,
-    "A due date must be written as YYYY-MM-DD, for example 2026-03-14.",
-  );
+const dueDate = z.iso.date(
+  "Use a real calendar date written as YYYY-MM-DD, for example 2026-03-14.",
+);
 
 /**
  * Refuse the keys a dedicated tool or field owns, naming the one that should have been used.
@@ -186,6 +177,14 @@ async function writeCardFields(
   if (learns !== null) await repo.rememberPriorities([learns]);
 }
 
+function refuseInvalidLaneDue(column: string, due: string | undefined): void {
+  if (due !== undefined && !dueDate.safeParse(due).success) {
+    throw new ToolError(
+      `The rule for column "${column}" supplies an invalid due date, "${due}". Correct the rule or create the card in another column.`,
+    );
+  }
+}
+
 const createCard = tool({
   name: "create_card",
   title: "Create a card",
@@ -226,6 +225,7 @@ const createCard = tool({
       ...(args.priority === undefined ? {} : { priority: args.priority }),
       ...(args.due === undefined ? {} : { due: args.due }),
     };
+    refuseInvalidLaneDue(args.column, fields.due);
     const willBe = prospectiveCard(args.title, args.column, fields);
     refuseLaneMismatch(
       board,

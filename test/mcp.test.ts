@@ -1075,6 +1075,17 @@ describe("what a connected assistant can make a board read", () => {
     return reading;
   }
 
+  it("reads a note with an impossible due date and preserves it when editing another field", async () => {
+    const { app, host } = vault();
+    const card = "Work/Cards/Old date.md";
+    app.vault.addFile(card, "---\ndue: 2026-13-45\n---\nBody.\n");
+    expect(await call(host, "get_card", { board: A, card })).toMatchObject({
+      frontmatter: { due: "2026-13-45" },
+    });
+    await call(host, "update_card", { board: A, card, description: "Revised." });
+    expect(app.vault.text(card)).toBe("---\ndue: 2026-13-45\n---\nRevised.\n");
+  });
+
   it("lists another board's note as a board, and never as a card of the board whose folder holds it", async () => {
     const { host } = vault();
     expect((await boardPaths(host)).sort()).toEqual([B, A].sort());
@@ -2229,27 +2240,37 @@ describe("the values a card's own fields will and will not take", () => {
     expect(board.cards["Tasks/Ship it.md"]?.frontmatter).not.toHaveProperty("area");
   });
 
-  it("refuses a due date it cannot read, rather than writing prose into the frontmatter", async () => {
-    const { host, repo } = fixture();
-    await expect(
-      call(host, "update_card", {
-        board: "Board.md",
-        card: "Tasks/Ship it.md",
-        due: "next Friday",
-      }),
-    ).rejects.toThrow(/YYYY-MM-DD/);
-    const board = await repo.loadBoard();
-    expect(board.cards["Tasks/Ship it.md"]?.frontmatter).not.toHaveProperty("due");
-  });
+  it.each(["next Friday", "2026-13-45", "2026-04-31", "2026-02-29", "1900-02-29"])(
+    "refuses %s on creation and update before writing anything",
+    async (due) => {
+      const { host, repo } = fixture();
+      const board = "Board.md";
+      const before = structuredClone(repo.files);
+      await expect(
+        call(host, "create_card", { board, title: "New", column: "todo", due }),
+      ).rejects.toThrow(/YYYY-MM-DD/);
+      await expect(
+        call(host, "update_card", { board, card: "Tasks/Ship it.md", description: "Revised", due }),
+      ).rejects.toThrow(/YYYY-MM-DD/);
+      expect(repo.files).toEqual(before);
+    },
+  );
 
-  it("takes a due date in the one format the board reads, and clears it on null", async () => {
+  it("accepts a leap day on creation and update, and clears it on null", async () => {
     const { host, repo } = fixture();
+    await call(host, "create_card", {
+      board: "Board.md",
+      title: "Leap",
+      column: "todo",
+      due: "2000-02-29",
+    });
+    expect((await repo.loadBoard()).cards["Tasks/Leap.md"]?.frontmatter.due).toBe("2000-02-29");
     await call(host, "update_card", {
       board: "Board.md",
       card: "Tasks/Ship it.md",
-      due: "2026-03-14",
+      due: "2028-02-29",
     });
-    expect((await repo.loadBoard()).cards["Tasks/Ship it.md"]?.frontmatter.due).toBe("2026-03-14");
+    expect((await repo.loadBoard()).cards["Tasks/Ship it.md"]?.frontmatter.due).toBe("2028-02-29");
     await call(host, "update_card", { board: "Board.md", card: "Tasks/Ship it.md", due: null });
     expect((await repo.loadBoard()).cards["Tasks/Ship it.md"]?.frontmatter).not.toHaveProperty(
       "due",
@@ -2609,13 +2630,13 @@ describe("a board whose relationship keys an agent might write by hand", () => {
 
 describe("a column filled by a rule rather than by status", () => {
   /** A board whose `research` column is an auto-populated lane. */
-  function laned(): Fixture {
+  function laned(filter = "priority:high"): Fixture {
     const repo = new FakeRepo(
       {
         ...config,
         columns: [
           { id: "todo", title: "Todo" },
-          { id: "research", title: "Research", filter: "priority:high" },
+          { id: "research", title: "Research", filter },
           { id: "done", title: "Done" },
         ],
       },
@@ -2665,6 +2686,14 @@ describe("a column filled by a rule rather than by status", () => {
     })) as { path: string; warning?: string };
     expect(repo.files.get(made.path)?.fm).toMatchObject({ status: "research", priority: "high" });
     expect(made.warning).toBeUndefined();
+  });
+
+  it("refuses an impossible due date supplied by the column before creating the card", async () => {
+    const { host, repo } = laned("due:2026-02-30");
+    await expect(
+      call(host, "create_card", { board: "Board.md", title: "Spike", column: "research" }),
+    ).rejects.toThrow(/rule.*2026-02-30/);
+    expect(repo.files.has("Tasks/Spike.md")).toBe(false);
   });
 
   it("names the title as the miss when a lane's words are all a new card lacks", async () => {
