@@ -26,11 +26,11 @@ Folia Kanban gives you a board and leaves the way you work to you. Call the colu
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.light.svg">
-  <img alt="Your vault holds your boards and their cards, and your other notes that are not on a board. Your AI assistant is outside the vault and reaches your boards and their cards through a door you open and can close. It cannot browse your other notes." src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.dark.svg" width="560">
+  <img alt="Your vault holds your boards and their cards, and your other notes. Your AI assistant is outside the vault and reaches your boards and their cards through a door you open and can close. That door leads to none of your other notes: there is no way through to them." src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.dark.svg" width="560">
 </picture>
 </p>
 
-**Optional, and off until you turn it on.** Switch it on, and a compatible AI assistant on this computer can work on your Folia boards with you: read the cards, add and move them, and leave comments. Folia gives your assistant no way to browse your vault, list its folders or search it. It works on your boards and the notes they use as cards.
+**Optional, and off until you turn it on.** Switch it on, and a compatible AI assistant on this computer can work on your Folia boards with you: read the cards, add and move them, and leave comments. Folia lets it reach your boards and the notes they use as cards, and gives it no way to browse the rest of your vault.
 
 | Through Folia, your assistant can | Folia gives it no way to |
 | --- | --- |
@@ -39,7 +39,7 @@ Folia Kanban gives you a board and leaves the way you work to you. Call the colu
 | Comment and tick subtasks | Delete a note |
 | Work on every board in this vault | Get in while it is switched off |
 
-The connection is between Folia and your assistant, on this computer. Folia itself sends nothing to an AI service, but your assistant may send what it reads to its online service, and any access you gave it elsewhere, such as to your files, still applies. Folia limits what it offers your assistant, but that limit is not a lock, so connect only an assistant you trust. [Why the limit is not a lock](https://github.com/stavarengo/folia-kanban/blob/main/docs/ai-assistant.md#what-your-assistant-can-and-cannot-do)
+The connection is between Folia and your assistant, on this computer. Folia itself sends nothing to an AI service, but your assistant may send what it reads to its online service, and any access you gave it elsewhere, such as to your files, still applies.
 
 To turn it on, open Settings → **Folia Kanban** and switch on **Enable agent access**. Switch it off and the connection closes. [What to know before you switch it on, and how to connect your assistant](https://github.com/stavarengo/folia-kanban/blob/main/docs/ai-assistant.md)
 

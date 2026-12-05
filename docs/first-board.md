@@ -130,7 +130,7 @@ columns:
 ---
 ```
 
-`folia-board: true` makes the note a board, `card-folder` names the folder that holds its cards, and `columns` lists the columns. Every Markdown note in that folder or its subfolders counts as a card, except the board's own note and notes named `_context.md`. Converting a note adds the same three properties, but leaves alone a card folder or columns the note already names.
+`folia-board: true` makes the note a board, `card-folder` names the folder that holds its cards, and `columns` lists the columns. Every Markdown note in that folder or its subfolders counts as a card, except the note of any board and notes named `_context.md`. Converting a note adds the same three properties, but leaves alone a card folder or columns the note already names.
 
 You can also make a board by hand. Open a note, choose **Add file property** from the note's ⋯ menu, and name the property **folia-board**. If it shows as a text field, click the icon beside its name, point at **Property type**, and choose **Checkbox**. Then tick it. A board made this way has no **Cards** folder of its own; it looks for its cards in a folder named `Tasks`, at the top of your vault first and then beside the note, and starts with seven columns: Todo, Next, Doing, Waiting, Parked, Later and Done.
 

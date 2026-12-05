@@ -64,7 +64,7 @@ In a card note:
 
 Folia marks a new card with `type: task` and writes its creation date in `created`. Cards can also name a `context`, list card dependencies under `blocked-by`, and use `agent` and `agent-run` for [agents in columns](agents-in-columns.md). Any other property you give a card stays in its note.
 
-Every Markdown note in the card folder and its subfolders is a card, except the board note itself and `_context.md` files. Each folder directly inside the card folder is a context, and an optional `_context.md` in it sets its `context-name`, a `color` for its cards and the `label` on its chip.
+Every Markdown note in the card folder and its subfolders is a card, except board notes, this board's or another's, and `_context.md` files. Each folder directly inside the card folder is a context, and an optional `_context.md` in it sets its `context-name`, a `color` for its cards and the `label` on its chip.
 
 ## Settings
 

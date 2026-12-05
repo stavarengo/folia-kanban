@@ -6,13 +6,13 @@ Folia Kanban can let an AI assistant help you with your boards. This is optional
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.dark.svg" width="560">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.light.svg">
-  <img alt="Your vault holds your boards and their cards, and your other notes that are not on a board. Your AI assistant is outside the vault and reaches your boards and their cards through a door you open and can close. It cannot browse your other notes." src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.dark.svg" width="560">
+  <img alt="Your vault holds your boards and their cards, and your other notes. Your AI assistant is outside the vault and reaches your boards and their cards through a door you open and can close. That door leads to none of your other notes: there is no way through to them." src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-agent-door.dark.svg" width="560">
 </picture>
 </p>
 
 ## What your assistant can and cannot do
 
-Folia gives your assistant no way to browse your vault, list its folders or search it. It works on your boards and the notes they use as cards.
+Folia lets your assistant reach your boards and the notes they use as cards, and gives it no way to browse the rest of your vault.
 
 | Through Folia, your assistant can | Folia gives it no way to |
 | --- | --- |
@@ -26,8 +26,7 @@ These limits are about the connection itself. The experimental **Agents in colum
 Good to know before you switch it on:
 
 - **It reaches every board in this vault**, not only the one you have open. There is no switch for a single board.
-- **Every note in the folder that holds a board's cards, or in any folder inside it, counts as a card**, except the board's own note and notes named `_context.md`. Your assistant can read such a note even if you never meant it as a card. Keep private notes out of that folder and the folders inside it. On a board made with **New Folia board**, that folder is the **Cards** folder beside the board's note. See [which notes count as cards](markdown.md#the-board-is-a-note-too).
-- **Folia's limit is not a lock.** Folia offers your assistant your boards and their cards, and nothing else. But an assistant that set out to get around that can, in some vaults, make a board take its cards from another folder, and then read the notes in it. Connect only an assistant you trust, and keep notes that no assistant should ever read in a different vault.
+- **Every note in the folder that holds a board's cards, or in any folder inside it, counts as a card**, except the note of any board and notes named `_context.md`. Your assistant can read such a note even if you never meant it as a card. Keep private notes out of that folder and the folders inside it. On a board made with **New Folia board**, that folder is the **Cards** folder beside the board's note. See [which notes count as cards](markdown.md#the-board-is-a-note-too).
 - **It can change what your cards say**, including replacing or removing their text. Folia does not ask you before each change, though your assistant may ask you itself. Connect only an assistant you trust with your cards.
 - **Your assistant chooses the name shown on its comments.** The name does not prove who wrote it. Ask your assistant to use a name of its own. If it uses yours, Folia treats its comments as yours.
 - **The connection is on this computer.** At the usual settings, only programs on this computer can connect to Folia, and other computers cannot. That does not keep your cards on this computer: your assistant may send what it reads to its online service to work out its answers.

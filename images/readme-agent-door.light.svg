@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="820" viewBox="0 0 400 328" role="img" aria-labelledby="title description" font-family="Arial, Helvetica, sans-serif">
   <title id="title">How your AI assistant reaches your boards</title>
-  <desc id="description">You can open or close a door between your AI assistant and all the Folia boards and their cards in your vault. Your AI assistant cannot browse your other notes.</desc>
+  <desc id="description">You can open or close a door between your AI assistant and all the Folia boards and their cards in your vault. That door leads to none of your other notes.</desc>
   <rect x="0.5" y="0.5" width="399" height="327" rx="14" fill="#f6f3fa" stroke="#e1dce9"/>
   <g stroke-linejoin="round" stroke-linecap="round">
     <path d="M24 15H148Q153 15 157 19L168 30H191Q201 30 201 40V299Q201 312 188 312H27Q14 312 14 299V25Q14 15 24 15Z" fill="#fffefe"/>
@@ -33,10 +33,10 @@
   </g>
   <text x="28" y="43" text-anchor="start" font-size="22" font-weight="700" fill="#302937"><tspan x="28" dy="0">Your vault</tspan></text>
   <text x="107" y="136" text-anchor="middle" font-size="20" font-weight="700" fill="#302937"><tspan x="107" dy="0">Your other notes</tspan></text>
-  <text x="107" y="158" text-anchor="middle" font-size="18" font-weight="400" fill="#574f60"><tspan x="107" dy="0">not on a board</tspan></text>
+  <text x="107" y="158" text-anchor="middle" font-size="18" font-weight="400" fill="#574f60"><tspan x="107" dy="0">no door to these</tspan></text>
   <text x="107" y="273" text-anchor="middle" font-size="22" font-weight="700" fill="#302937"><tspan x="107" dy="0">Your boards</tspan></text>
   <text x="107" y="296" text-anchor="middle" font-size="18" font-weight="400" fill="#574f60"><tspan x="107" dy="0">and their cards</tspan></text>
-  <text x="302" y="43" text-anchor="middle" font-size="18" font-weight="500" fill="#963d40"><tspan x="302" dy="0">It cannot browse</tspan> <tspan x="302" dy="20.7">your other notes</tspan></text>
+  <text x="302" y="43" text-anchor="middle" font-size="18" font-weight="500" fill="#963d40"><tspan x="302" dy="0">No way through to</tspan> <tspan x="302" dy="20.7">your other notes</tspan></text>
   <text x="310" y="145" text-anchor="middle" font-size="21" font-weight="650" fill="#302937"><tspan x="310" dy="0">Your AI</tspan> <tspan x="310" dy="24.15">assistant</tspan></text>
   <text x="299" y="273" text-anchor="middle" font-size="20" font-weight="700" fill="#674497"><tspan x="299" dy="0">A door you open</tspan></text>
   <text x="299" y="296" text-anchor="middle" font-size="18" font-weight="400" fill="#574f60"><tspan x="299" dy="0">and can close</tspan></text>
