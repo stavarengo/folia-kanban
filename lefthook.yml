@@ -1,7 +1,8 @@
 # Git hooks are convenience only and stay fast. CI runs `pnpm verify` on every
 # push to main and gates releases — hooks can be bypassed, CI cannot.
 pre-commit:
-  parallel: true
+  # pnpm can install missing dependencies when the first check runs in a new worktree.
+  parallel: false
   commands:
     lint-and-format:
       glob: "*.{ts,tsx}"
