@@ -20,9 +20,9 @@ Above, "Set up redirects" is on its way from **Todo** to **In Progress**.
 
 Press Tab until the card is selected. Then:
 
+- **By picking it up.** Press Space to pick up the card, use the arrow keys to move it within or between columns, then press Space again to put it down. Press Escape to cancel.
 - **To another column.** Press Enter to open the card's details, press Tab until **Status** is selected, and choose the column with the arrow keys. The card moves at once.
 - **Up or down in its column.** Press the Menu key, which opens the same menu as a right-click, and choose **Move up** or **Move down**. If your keyboard has no Menu key, press Shift+F10.
-- **By picking it up.** Press Space to pick the card up, move it with the arrow keys, and press Space again to put it down. Escape puts it back where it was. The arrow keys jump to the nearest card on screen, and they can stop on a subcard shown under another card, where putting the card down does nothing. If that happens, press Escape, hide those subcards with the small arrow beside **Subitems** on their card, and try again.
 
 ## Other ways
 

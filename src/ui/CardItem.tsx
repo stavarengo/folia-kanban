@@ -80,8 +80,7 @@ function CardItemInner({
   // Two ways a tile is not drag-reorderable: it is nested inside its parent's group, or Column
   // withheld a `dragId` because this tile is not a member of any column bucket right now (a subcard
   // the active filter lifted past a non-matching parent — a drop onto it could not be resolved).
-  // Either way it must not register as a drop target in the surrounding SortableContext, nor
-  // advertise itself as draggable; both keep click/keyboard open and the context menu.
+  // Both kinds of tile still open and have a context menu. Neither can accept a drop.
   const draggable = !nested && dragId != null;
   const sortable = useTileSortable(draggable ? dragId : card.path, draggable);
   const title = useTitleEdit(card);
@@ -320,7 +319,7 @@ function useTileSortable(id: string, draggable: boolean) {
     isDragging,
   } = useSortable({
     id,
-    disabled: !draggable,
+    disabled: { draggable: !draggable, droppable: !draggable },
     // null switches off both the make-room slide and the settle.
     ...(reducedMotion ? { transition: null } : {}),
   });

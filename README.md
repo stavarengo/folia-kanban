@@ -109,7 +109,7 @@ Discuss the work right on the card. Set your name once, and a dot on the speech 
 
 ## Also on the board
 
-**Move cards by mouse or keyboard.** Drag a card to another column or to a new place in its own. You can also move cards without a mouse, from the keyboard. [Moving cards, in full](https://github.com/stavarengo/folia-kanban/blob/main/docs/features/move-cards.md)
+**Move cards by mouse or keyboard.** Drag a card to another column or to a new place in its own. To make the same moves with the keyboard, press Space to pick up the card, use the arrow keys to move it, then press Space again to drop it. [Moving cards, in full](https://github.com/stavarengo/folia-kanban/blob/main/docs/features/move-cards.md)
 
 <p>
 <picture>

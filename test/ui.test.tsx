@@ -4215,15 +4215,10 @@ describe("inline column-title edit (#7)", () => {
 });
 
 describe("cross-column make-room (live relocation gap)", () => {
-  // jsdom returns all-zero rects, so dnd-kit's keyboard sensor (which navigates spatially) can't move
-  // a card between columns. Mock getBoundingClientRect so each column/card has a deterministic rect:
-  // columns sit at distinct x (todo=0, doing=400), cards stack vertically. The values are derived
-  // PURELY from the element's own `data-*` attributes (no DOM queries), so it's cheap + stable under
-  // MeasuringStrategy.Always — no re-query-per-measure loop. Restored after this block so it can't
-  // leak mocked rects into the rest of the suite. Alpha is positioned squarely over Echo (doing), not
-  // between two cards, to avoid closestCorners boundary flicker.
+  // jsdom has no layout. Give the keyboard sensor columns side by side, cards stacked vertically and subcards indented under their parent.
   const COL_X: Record<string, number> = { todo: 0, doing: 400, done: 800 };
   const cardY: Record<string, number> = {};
+  let liftedRect: DOMRect | undefined;
   let original: PropertyDescriptor | undefined;
 
   beforeAll(() => {
@@ -4231,6 +4226,7 @@ describe("cross-column make-room (live relocation gap)", () => {
     Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", {
       configurable: true,
       value(this: HTMLElement): DOMRect {
+        if (liftedRect && this.classList.contains("folia-card-overlay")) return liftedRect;
         const colEl = this.matches?.("[data-column]")
           ? this
           : (this.closest?.("[data-column]") ?? null);
@@ -4242,9 +4238,10 @@ describe("cross-column make-room (live relocation gap)", () => {
         let h = 600;
         const path = this.getAttribute?.("data-path");
         if (path && !this.matches?.("[data-column]")) {
-          x = baseX + 10;
+          const indent = this.classList.contains("folia-card--nested") ? 18 : 0;
+          x = baseX + 10 + indent;
           y = cardY[path] ?? 40;
-          w = 280;
+          w = 280 - indent;
           h = 60;
         }
         return {
@@ -4260,6 +4257,9 @@ describe("cross-column make-room (live relocation gap)", () => {
         } as DOMRect;
       },
     });
+  });
+  afterEach(() => {
+    liftedRect = undefined;
   });
   afterAll(() => {
     if (original) Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", original);
@@ -4298,6 +4298,35 @@ describe("cross-column make-room (live relocation gap)", () => {
     await user.keyboard("{ArrowRight}");
     await user.keyboard("{ArrowRight}");
   };
+
+  it("moves right past an expanded, indented subcard and announces and saves the next column", async () => {
+    const repo = new FakeRepo(config, {
+      "Tasks/Alpha.md": { fm: { status: "todo", order: 1 }, body: "" },
+      "Tasks/Parent.md": {
+        fm: { status: "todo", order: 2 },
+        body: "## Subtasks\n- [ ] [[Child]]\n",
+      },
+      "Tasks/Child.md": { fm: { status: "todo" }, body: "" },
+    });
+    placeCards();
+    cardY["Tasks/Parent.md"] = 110;
+    cardY["Tasks/Child.md"] = 180;
+    const user = userEvent.setup();
+    render_(repo);
+    const child = (await screen.findByText("Child")).closest(".folia-card")!;
+    expect(child).toHaveClass("folia-card--nested");
+
+    const control = screen.getByRole("button", { name: /^Alpha\b/ });
+    liftedRect = control.closest(".folia-card")!.getBoundingClientRect();
+    control.focus();
+    await user.keyboard("{ }");
+    await user.keyboard("{ArrowRight}");
+    const announcement = screen.getByRole("status");
+    expect(announcement).toHaveTextContent("Alpha is over Doing.");
+    await user.keyboard("{ }");
+    expect(announcement).toHaveTextContent("Dropped Alpha into Doing.");
+    await waitFor(() => expect(repo.files.get("Tasks/Alpha.md")?.fm.status).toBe("doing"));
+  });
 
   it("opens a make-room gap in the target column BEFORE the drop (Alpha shows under doing)", async () => {
     placeCards();

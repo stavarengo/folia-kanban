@@ -90,7 +90,7 @@ export function Board({
     <DndContext
       sensors={sensors}
       accessibility={{
-        announcements: dragAnnouncements(board, columnIds),
+        announcements: dragAnnouncements(board, columnIds, dragReloc),
         screenReaderInstructions,
       }}
       collisionDetection={drag.collisionDetection}

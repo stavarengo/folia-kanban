@@ -7,7 +7,7 @@ The keyboard and mouse actions, board and card properties, and every setting and
 | Action | How |
 | --- | --- |
 | Search | Press `/` in a board |
-| Move a card | Drag it. Or focus it, press Space, move it with the arrow keys and press Space again; Escape cancels. The arrow keys can stop on a subcard shown under another card, where dropping does nothing; [Move cards](features/move-cards.md#move-it-with-the-keyboard) has the other keyboard routes |
+| Move a card | Drag it. Or focus it, press Space, move it with the arrow keys and press Space again to drop it. Escape cancels. [More ways to move a card](features/move-cards.md#move-it-with-the-keyboard) |
 | Open a card | Click it, or press Enter on a focused card |
 | Open the card menu | Right-click a card or press Menu or Shift+F10 on a focused card. **Open details**, **Rename**, **Mark done** (unfinished card and a Done column), **Assign to me** or **Unassign me** (with **Your name** set), **Open note**, **Priority**, **Move up**, **Move down**, **Copy path**, **Copy path relative to vault**, **Copy path relative to board folder**, **Copy base name**, **Add subcard**, **Delete card** |
 | Act on a subtask shown on a card | Right-click it for **Mark done**, **Remove todo**, **Move to** a column or **With its card**, and **Open card** |
