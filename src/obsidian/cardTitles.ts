@@ -17,8 +17,9 @@ import { baseName } from "../model/pathOps";
 import { PartlyWritten } from "../model/repo";
 import type { TitleMode } from "../model/types";
 import { ambiguousCaseMessage, type ResolvedBoardConfig } from "./boardConfig";
-import { failure, readNote, unwritten } from "./failures";
+import { failure, unwritten } from "./failures";
 import { parseFrontmatter } from "./frontmatter";
+import type { CardNote } from "./cardNotes";
 import type { NoteWriter } from "./noteWriter";
 import { pathTaken } from "./pathTaken";
 import { linkTextTo, resolveLink } from "./vaultLinks";
@@ -203,22 +204,16 @@ interface TitleLinks {
  * afterwards those links name nothing. Obsidian's own link-aware rename does not look inside a
  * property's text, so these are the board's to keep.
  *
- * A card that cannot be read is passed over, like one whose frontmatter cannot be: a title that
- * cannot be read cannot be rewritten either, and another card's trouble is no reason this one's
- * retitle gives for failing.
+ * A card whose frontmatter cannot be read is passed over, like one whose note cannot be (see the
+ * repository's `cards`): a title that cannot be read cannot be rewritten either, and another card's
+ * trouble is no reason this one's retitle gives for failing.
  */
-async function titleLinksTo(
-  app: App,
-  file: TFile,
-  cards: readonly TFile[],
-): Promise<Map<TFile, TitleLinks>> {
+function titleLinksTo(app: App, file: TFile, cards: readonly CardNote[]): Map<TFile, TitleLinks> {
   const found = new Map<TFile, TitleLinks>();
-  for (const card of cards) {
-    if (card === file) continue;
+  for (const { file: card, text } of cards) {
+    if (card === file || !text.includes("[[")) continue;
     let title: unknown;
     try {
-      const text = await readNote(app, card);
-      if (!text.includes("[[")) continue;
       title = parseFrontmatter(text)[TITLE_KEY];
     } catch {
       // A note whose frontmatter cannot be read has no title to hold a link.
@@ -336,7 +331,7 @@ export interface RetitleOptions {
   /** See `CardRepository.renameCard`: carry the retitle out even when the title reads as unchanged. */
   retry: boolean;
   /** The board's cards, whose titles may link to the one being renamed. */
-  cards: () => readonly TFile[];
+  cards: () => Promise<readonly CardNote[]>;
 }
 
 /** The vault path of the folder a note sits in; `""` for the vault's own folder. */
@@ -363,7 +358,7 @@ async function renameAfterTitle(
   // The file follows the title. The `title` key exists only while the file name cannot spell the
   // title: a link, a character a file name refuses, or a name another note already has.
   const keyed = shadowed || !namedExactly(dest, title);
-  const links = await titleLinksTo(app, file, dest === file.path ? [] : cards());
+  const links = titleLinksTo(app, file, dest === file.path ? [] : await cards());
   // Each order is the one a failure halfway leaves readable. A title the key holds is written
   // before the file moves, so the note never shows a title cut down to its file name; a key no
   // longer needed goes after the move, so the note keeps its old title until the new one is in.

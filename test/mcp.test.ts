@@ -1305,6 +1305,21 @@ describe("what a connected assistant can make a board read", () => {
     expect(await boardsReading(host, DIARY)).toEqual([]);
   });
 
+  // The metadata cache lags a write by a tick: a note a person has just made a board can still be
+  // cached with the properties it had as a card. Its own text says board, and that is enough.
+  it.each(["card-folder", "card_folder"])(
+    "refuses %s on another board's note while the cache still holds its earlier properties",
+    async (key) => {
+      const { app, host } = vault();
+      app.metadataCache.setFrontmatter(B, { status: "todo" });
+      await expect(
+        call(host, "update_card", { board: A, card: B, properties: { [key]: "Private" } }),
+      ).rejects.toThrow(/No card "Work\/Cards\/Board B\.md"/);
+      expect(app.vault.text(B)).toBe(BOARD_B);
+      expect(await boardsReading(host, DIARY)).toEqual([]);
+    },
+  );
+
   // "Convert to Folia board" keeps a folder the note already names, so a card carrying one would
   // become a board reading wherever it says. Every board key is refused, in every spelling.
   it.each(["card-folder", "card_folder"])(

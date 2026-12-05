@@ -12,6 +12,27 @@ import { isBoardFrontmatter } from "./viewMode";
 /** The per-context config note (#14). Lives inside a context subfolder; read-only for the plugin. */
 export const CONTEXT_NOTE = "_context.md";
 
+/** A card's note, with the text it was told apart from a board's by. */
+export interface CardNote {
+  file: TFile;
+  text: string;
+}
+
+/**
+ * Whether a note is a board's, by either of the two readings of it: the metadata cache, or its
+ * text read the way Obsidian reads properties. The cache lags a write by a tick and has nothing yet
+ * for a note it has not indexed, and the text can be a write ahead of it; a note that either one
+ * makes a board is one. YAML that cannot be parsed is no properties to Obsidian either.
+ */
+function isBoardNote(app: App, file: TFile, text: string): boolean {
+  if (isBoardFrontmatter(app.metadataCache.getFileCache(file)?.frontmatter)) return true;
+  try {
+    return isBoardFrontmatter(parseFrontmatter(text));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Every note under the card folder that is a card: not a context note, and not a board's note,
  * this board's or any other. A board note configures a board, the folder it takes its cards from
@@ -19,26 +40,41 @@ export const CONTEXT_NOTE = "_context.md";
  * writes a card, agent access too, and what that other board reads would change with it.
  *
  * This board's own note is told apart by its path, which no cache can get wrong; another board's
- * by the metadata cache, the same reading that makes it a board everywhere else.
+ * by `isBoardNote`. Every list of a board's cards comes from here. A note that cannot be read fails
+ * the list, unless `skipUnreadable` passes it over.
  */
-export function cardFilesIn(app: App, folder: TFolder, boardPath: string): TFile[] {
+export async function cardNotesIn(
+  app: App,
+  folder: TFolder,
+  boardPath: string,
+  { skipUnreadable = false }: { skipUnreadable?: boolean } = {},
+): Promise<CardNote[]> {
   const files: TFile[] = [];
   Vault.recurseChildren(folder, (child) => {
     if (
       child instanceof TFile &&
       child.extension === "md" &&
       child.path !== boardPath &&
-      child.name !== CONTEXT_NOTE &&
-      !isBoardFrontmatter(app.metadataCache.getFileCache(child)?.frontmatter)
+      child.name !== CONTEXT_NOTE
     )
       files.push(child);
   });
-  return files;
+  const notes: CardNote[] = [];
+  for (const file of files) {
+    let text: string;
+    try {
+      text = await readNote(app, file);
+    } catch (e) {
+      if (skipUnreadable) continue;
+      throw e;
+    }
+    if (!isBoardNote(app, file, text)) notes.push({ file, text });
+  }
+  return notes;
 }
 
-export async function readCard(app: App, f: TFile, titleMode: TitleMode): Promise<Card> {
+export function readCard(app: App, { file: f, text }: CardNote, titleMode: TitleMode): Card {
   let fm = frontmatterOf(app, f);
-  const text = await readNote(app, f);
   if (Object.keys(fm).length === 0) {
     try {
       fm = parseFrontmatter(text);

@@ -8,7 +8,7 @@ import type { ConfirmRequest } from "../model/repo";
 import type { TitleMode } from "../model/types";
 import { inspectCardFolder, readBoardConfig } from "./boardConfig";
 import type { BoardTabs } from "./boardTabs";
-import { cardFilesIn } from "./cardNotes";
+import { cardNotesIn } from "./cardNotes";
 import { boardNotice, confirmAction } from "./dialogs";
 import { parseFrontmatter } from "./frontmatter";
 import { NoteWriter } from "./noteWriter";
@@ -52,9 +52,8 @@ async function notesWithRepeatedHeading(
   const config = await readBoardConfig(app, boardFile, boardPath);
   const { folder } = inspectCardFolder(app, config, boardPath);
   const found: TFile[] = [];
-  for (const file of folder === null ? [] : cardFilesIn(app, folder, boardPath)) {
-    if (cleaned(await app.vault.read(file), file.basename, config.titleMode) !== null)
-      found.push(file);
+  for (const { file, text } of folder === null ? [] : await cardNotesIn(app, folder, boardPath)) {
+    if (cleaned(text, file.basename, config.titleMode) !== null) found.push(file);
   }
   return { found, titleMode: config.titleMode };
 }

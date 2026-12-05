@@ -77,7 +77,7 @@ import {
   readBoardFrontmatter,
   type ResolvedBoardConfig,
 } from "./boardConfig";
-import { cardFilesIn, readCard, readContexts } from "./cardNotes";
+import { cardNotesIn, readCard, readContexts } from "./cardNotes";
 import { createCardNote, retitleCard } from "./cardTitles";
 import { failure, readable, readableMessage } from "./failures";
 import { NoteWriter } from "./noteWriter";
@@ -87,7 +87,6 @@ import { collectPropertyNames } from "./propertyNames";
 import { watchFileOps, watchVault } from "./vaultEvents";
 import { applyMove } from "./applyMove";
 import { StatusReporter, type RepositoryOptions } from "./repositoryOptions";
-import { isBoardFrontmatter } from "./viewMode";
 
 export class VaultRepository implements CardRepository {
   private writer: NoteWriter;
@@ -147,13 +146,8 @@ export class VaultRepository implements CardRepository {
       this.boardPath,
     );
     this.cardFolderPrefix = config.cardFolder + "/";
-    const cards: Card[] = [];
-    for (const f of folder === null ? [] : cardFilesIn(this.app, folder, this.boardPath)) {
-      const card = await readCard(this.app, f, config.titleMode);
-      // A board note the metadata cache has not indexed yet passes `cardFilesIn`, and `readCard`
-      // reads its properties from its text instead: it is no card either.
-      if (!isBoardFrontmatter(card.frontmatter)) cards.push(card);
-    }
+    const notes = folder === null ? [] : await cardNotesIn(this.app, folder, this.boardPath);
+    const cards: Card[] = notes.map((note) => readCard(this.app, note, config.titleMode));
     // buildBoard derives each card's `context` from its path; carry the configs alongside.
     const board = buildBoard(
       config,
@@ -416,9 +410,11 @@ export class VaultRepository implements CardRepository {
       return retitleCard({ app: this.app, writer: this.writer }, file, title, {
         titleMode: config.titleMode,
         retry: options.retry === true,
-        cards: () => {
+        // A card that cannot be read holds no title to rewrite, and is no reason this retitle fails.
+        cards: async () => {
           const folder = this.app.vault.getFolderByPath(config.cardFolder);
-          return folder === null ? [] : cardFilesIn(this.app, folder, this.boardPath);
+          if (folder === null) return [];
+          return cardNotesIn(this.app, folder, this.boardPath, { skipUnreadable: true });
         },
       });
     });
