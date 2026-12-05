@@ -341,6 +341,12 @@ export default [
     rules: { "folia/note-writes": ["error", { allow: ["DataAdapter.write"] }] },
   },
   {
+    // Turning a note into a board first saves what the person typed into its open tab, which
+    // Obsidian would save on its own a moment later. That text is theirs, not Folia's.
+    files: ["src/obsidian/boardSetup.ts"],
+    rules: { "folia/note-writes": ["error", { allow: ["TextFileView.save"] }] },
+  },
+  {
     // Obsidian draws its tooltip from an element's aria-label, so a `title` would put the browser's
     // own tooltip next to it. The gate above is repeated: a later block replaces the rule's options.
     files: ["src/ui/**/*.tsx"],

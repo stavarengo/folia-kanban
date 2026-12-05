@@ -168,7 +168,8 @@ describe("Node and DOM globals fence", () => {
 });
 
 describe("note writes go through NoteWriter", () => {
-  const head = 'import type { App, DataAdapter, TFile, Vault } from "obsidian";\n';
+  const head =
+    'import type { App, DataAdapter, Editor, MarkdownView, TFile, Vault } from "obsidian";\n';
   const writes: [string, string, number][] = [
     [
       "the vault spelled out",
@@ -221,6 +222,36 @@ describe("note writes go through NoteWriter", () => {
       "export const w = (v: Vault | null, f: TFile) => v?.modify(f, '');",
       1,
     ],
+    [
+      "a method destructured in an assignment",
+      "export const w = (v: Vault, f: TFile) => { let modify: Vault['modify']; ({ modify } = v); return modify(f, ''); };",
+      1,
+    ],
+    [
+      "a method destructured from the vault inside an assignment",
+      "export const w = (app: App) => { let modify: Vault['modify']; ({ vault: { modify } } = app); return modify; };",
+      1,
+    ],
+    [
+      "keys in brackets spelled as a template, a `const` and an `as const`",
+      "const k = 'modify' as const;\nconst c = 'process';\nexport const w = (v: Vault, f: TFile) => [v[`modify`](f, ''), v[k](f, ''), v[c](f, (t) => t)];",
+      3,
+    ],
+    [
+      "a key in brackets that may name a write",
+      "export const w = (v: Vault, k: 'read' | 'modify') => v[k];",
+      1,
+    ],
+    [
+      "Node's file module, imported whole, by name, or as its promises",
+      'import fs, { appendFileSync, promises } from "node:fs";\nimport { writeFile } from "fs/promises";\nexport const w = (p: string) => [fs.writeFileSync(p, "hi"), appendFileSync, promises.writeFile, writeFile, fs.promises.open(p, "w")];',
+      5,
+    ],
+    [
+      "text put into an open editor, or saved from its view",
+      "export const w = (e: Editor, v: MarkdownView) => [e.setValue('hi'), e.replaceRange('x', { line: 0, ch: 0 }), v.setViewData('x', false), v.save(), v.editor.setLine(0, 'x'), v.currentMode.set('x', false)];",
+      6,
+    ],
   ];
   const found = async (code: string, file: string) =>
     (await ruleIdsOf(head + code + "\n", file)).filter((id) => id === "folia/note-writes").length;
@@ -252,8 +283,16 @@ describe("note writes go through NoteWriter", () => {
   it("leaves reads, and the writer's own methods of the same name, alone", async () => {
     const code =
       'import type { NoteWriter } from "./noteWriter";\n' +
-      "export const r = (app: App, f: TFile, writer: NoteWriter) => [app.vault.read(f), app.vault.cachedRead(f), app.vault.adapter.read('a.md'), app.fileManager.trashFile(f), writer.processFrontMatter('a.md', () => {}), writer.create('a.md')];";
+      'import { promises as fs, readFileSync } from "fs";\n' +
+      "export const r = (app: App, f: TFile, writer: NoteWriter, e: Editor) => [app.vault.read(f), app.vault.cachedRead(f), app.vault.adapter.read('a.md'), app.fileManager.trashFile(f), writer.processFrontMatter('a.md', () => {}), writer.create('a.md'), fs.stat('a.md'), readFileSync, e.getValue()];";
     expect(await found(code, "src/obsidian/vaultRepo.ts")).toBe(0);
+  });
+
+  it("lets turning a note into a board save the person's own typing first, and nothing else", async () => {
+    const setup = "src/obsidian/boardSetup.ts";
+    expect(await found("export const w = (v: MarkdownView) => v.save();", setup)).toBe(0);
+    expect(await found("export const w = (v: MarkdownView) => v.requestSave();", setup)).toBe(1);
+    expect(await found(writes[0]![1], setup)).toBe(1);
   });
 });
 
