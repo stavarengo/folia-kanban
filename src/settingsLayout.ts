@@ -362,8 +362,9 @@ export const MCP_TOKEN_REGENERATE = {
   desc: "Issue a new token and forget the old one. Every client configured with the old one stops being able to reach this vault until you paste the new one in. There is nothing to replace until agent access is on.",
   button: "Replace token",
   done: "New token generated and copied to the clipboard.",
-  replacedNotCopied:
-    "New token generated, but it could not be copied to the clipboard. Use Copy token to get it.",
+  // Named by the row, which is the control on every version: from Obsidian 1.13 the row itself
+  // copies, and before it the row carries the button.
+  replacedNotCopied: `New token generated, but it could not be copied to the clipboard. Copy it from the ${MCP_TOKEN_COPY.name} row.`,
   replacedButDown:
     "New token generated, but the server did not come back up on it. Check the port and bind-address settings.",
   missing: "Turn agent access on first — the token is generated then.",
