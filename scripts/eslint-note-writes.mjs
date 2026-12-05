@@ -74,7 +74,13 @@ const writes = (owner, member) =>
 function declarer(declaration) {
   const parent = declaration.parent;
   const holder = parent?.kind === ts.SyntaxKind.ModuleBlock ? parent.parent : parent;
-  return holder?.name?.text;
+  const name = holder?.name?.text;
+  if (
+    name === "EditorView" &&
+    !/[/\\]node_modules[/\\]@codemirror[/\\]view[/\\]/.test(declaration.getSourceFile().fileName)
+  )
+    return undefined;
+  return name;
 }
 
 /** @type {import("eslint").Rule.RuleModule} */

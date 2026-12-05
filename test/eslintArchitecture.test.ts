@@ -248,10 +248,8 @@ describe("note writes go through NoteWriter", () => {
       5,
     ],
     [
-      // CodeMirror's own types do not resolve from this project, where a call on one is refused
-      // as unresolved; this is the view as the rule knows it once they do.
       "CodeMirror's view, by the class that declares it",
-      "declare class EditorView { dispatch(spec: object): void }\nexport const w = (v: EditorView) => v.dispatch({});",
+      'import { editorEditorField } from "obsidian";\nexport const w = () => editorEditorField.init((state) => { const view = state.field(editorEditorField); view.dispatch({}); return view; });',
       1,
     ],
     [
@@ -292,6 +290,12 @@ describe("note writes go through NoteWriter", () => {
       'import type { NoteWriter } from "./noteWriter";\n' +
       'import { promises as fs, readFileSync } from "fs";\n' +
       "export const r = (app: App, f: TFile, writer: NoteWriter, e: Editor) => [app.vault.read(f), app.vault.cachedRead(f), app.vault.adapter.read('a.md'), app.fileManager.trashFile(f), writer.processFrontMatter('a.md', () => {}), writer.create('a.md'), fs.stat('a.md'), readFileSync, e.getValue()];";
+    expect(await found(code, "src/obsidian/vaultRepo.ts")).toBe(0);
+  });
+
+  it("leaves dispatch on an unrelated EditorView alone", async () => {
+    const code =
+      "declare class EditorView { dispatch(spec: object): void }\nexport const w = (v: EditorView) => v.dispatch({});";
     expect(await found(code, "src/obsidian/vaultRepo.ts")).toBe(0);
   });
 
