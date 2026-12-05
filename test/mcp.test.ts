@@ -1410,6 +1410,50 @@ describe("what a connected assistant can make a board read", () => {
     const read = (await call(host, "get_card", { board: A, card: path })) as { title: string };
     expect(read.title).toBe("_context");
   });
+
+  // A cut can leave a reserved name that no title spelled: the dots are trimmed after the name is
+  // judged, unless the name written is judged last.
+  const DOTTED = `_context${".".repeat(95)}x`;
+
+  it("never names a new card like a context's own note, however its title is cut", async () => {
+    const { app, host } = vault();
+    const { path } = (await call(host, "create_card", {
+      board: A,
+      title: DOTTED,
+      column: "todo",
+    })) as { path: string };
+    expect(path).toBe("Work/Cards/_context card.md");
+    expect(app.vault.getFileByPath("Work/Cards/_context.md")).toBeNull();
+    await expect(call(host, "get_card", { board: A, card: path })).resolves.toBeDefined();
+  });
+
+  it("never renames a card in a context's folder to that context's own note", async () => {
+    const { app, host } = vault();
+    const card = "Work/Cards/Ops/Task.md";
+    app.vault.addFile(card, "---\nstatus: todo\n---\nCard body.\n");
+    const renamed = (await call(host, "update_card", {
+      board: A,
+      card,
+      properties: { "context-name": "Hijacked", color: "#ff0000", label: "pwned" },
+      title: DOTTED,
+    })) as { path: string };
+    expect(renamed.path).toBe("Work/Cards/Ops/_context card.md");
+    expect(app.vault.getFileByPath("Work/Cards/Ops/_context.md")).toBeNull();
+    await expect(call(host, "get_card", { board: A, card: renamed.path })).resolves.toBeDefined();
+  });
+
+  it.each(["CON", "nul", "Com1", "LPT9"])(
+    "never names a card %s, the device name its title is cut down to",
+    async (device) => {
+      const { host } = vault();
+      const { path } = (await call(host, "create_card", {
+        board: A,
+        title: `${device} ${".".repeat(110)}x`,
+        column: "todo",
+      })) as { path: string };
+      expect(path).toBe(`Work/Cards/${device} card.md`);
+    },
+  );
 });
 
 describe("the values a card's own fields will and will not take", () => {

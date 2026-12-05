@@ -51,13 +51,20 @@ export function sanitizeFilename(name: string): string {
     .replace(/[\\/:*?"<>|#^[\]\u0000-\u001f\u007f]/g, "")
     .replace(/ {2,}/g, " ")
     // A leading dot hides the file; Windows drops a trailing dot or space from a name.
-    .replace(/^[. ]+|[. ]+$/g, "")
-    // Device names Windows will not let a file have, whatever follows the first dot. A port is
-    // named with a digit or with one of the superscripts ¹ ² ³.
+    .replace(/^[. ]+|[. ]+$/g, "");
+  return unreserved(base) || "Untitled card";
+}
+
+/**
+ * A name no card's file may have, given an ending that makes it an ordinary one: a device name
+ * Windows will not let a file have, whatever follows the first dot (a port is named with a digit
+ * or with one of the superscripts ¹ ² ³), and the name of a context's own note, which would stop
+ * the card being a card and start configuring one.
+ */
+function unreserved(name: string): string {
+  return name
     .replace(/^(con|prn|aux|nul|conin\$|conout\$|com[\d¹²³]|lpt[\d¹²³])(?=\.|$)/i, "$1 card")
-    // A card named like a context's own note would stop being a card and start configuring one.
     .replace(CONTEXT_NOTE_NAME_RE, "$& card");
-  return base || "Untitled card";
 }
 
 /** The longest name a card's file is given from its title; a longer title keeps its whole text in `title`. */
@@ -205,7 +212,10 @@ export function cardFileName(title: string, n = 0, room = Infinity): string {
     bytes: FILE_NAME_BYTES - utf8Length(tail),
     units: room - tail.length,
   });
-  return name + tail;
+  // Judged again here, on the name as it will be written: a cut can leave a reserved name no
+  // title spelled, and every card's file is named through this function. The ending it adds is
+  // shorter than the least room a name is ever given.
+  return unreserved(name) + tail;
 }
 
 /** Whether a title carries Markdown that draws differently from its source text. */

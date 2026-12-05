@@ -91,6 +91,35 @@ describe("sanitizeFilename", () => {
   });
 });
 
+describe("cardFileName", () => {
+  // A cut trims the dots and spaces it leaves at the end, which can leave a name no title spelled.
+  it.each([
+    [`_context${".".repeat(95)}x`, "_context card.md"],
+    [`_CONTEXT ${". ".repeat(60)}x`, "_CONTEXT card.md"],
+    [`CON ${".".repeat(110)}x`, "CON card.md"],
+    [`lpt1 ${".".repeat(110)}x`, "lpt1 card.md"],
+    ["_context", "_context card.md"],
+    ["nul", "nul card.md"],
+  ])("never leaves the reserved name a cut makes of %j", (title, name) => {
+    expect(cardFileName(title)).toBe(name);
+  });
+
+  it("judges the name before the number that tells two notes apart is added", () => {
+    expect(cardFileName(`_context${".".repeat(95)}x`, 2)).toBe("_context card 2.md");
+  });
+
+  it("keeps the ending within the least room a folder may leave a name", () => {
+    const name = cardFileName(`_context${".".repeat(30)}x`, 99999, 23);
+    expect(name).toBe("_context card 99999.md");
+    expect(name.length).toBeLessThanOrEqual(23);
+  });
+
+  it("leaves a name that only starts like a reserved one as it is", () => {
+    expect(cardFileName("_context notes")).toBe("_context notes.md");
+    expect(cardFileName("Console")).toBe("Console.md");
+  });
+});
+
 describe("fitFileName", () => {
   it("leaves a name that fits untouched", () => {
     expect(fitFileName("Fix the export path")).toBe("Fix the export path");
