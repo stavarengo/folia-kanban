@@ -177,9 +177,9 @@ Every tool that writes refuses a note that Obsidian does not read and save the s
 
 | The note | What a person does about it |
 | --- | --- |
-| The line that closes its properties has something after the `---`, most often spaces. | Open the note, switch it to Source mode and make that line exactly `---`. |
-| The file starts with a byte-order mark, an invisible text-encoding mark some editors add. | Open the note in Obsidian, type a space anywhere and delete it again. Obsidian then saves the note without the mark. |
-| A carriage return on its own ends a line somewhere in it, as in very old Mac files. | The same: any edit in Obsidian saves the note with ordinary line endings. |
+| The line that closes its properties has something after the `---`, most often spaces. | Open the note, switch it to Source mode from its **More options** menu (⋮), and make that line exactly `---`. |
+| The file starts with a byte-order mark, an invisible text-encoding mark some editors add. | Open the note in Obsidian, type a space at the end of its text and wait a few seconds. Obsidian then saves the note without the mark, and the space can be deleted again. Deleting it straight away does not work: Obsidian saves a note only when its text has changed, and by then it has not. |
+| A carriage return on its own ends a line somewhere in it, as in very old Mac files. | The same: type a space at the end of its text and wait a few seconds, and Obsidian saves the note with ordinary line endings. |
 
 Obsidian shows the properties of such a note but does not save a change to them where it shows them, so a write could hide the properties the note has. And where a carriage return on its own ends a line, Folia would be editing lines that are not how the note reads. So the tool answers with an error that names the note and the cause and says what the table says, and the call can be sent again once a person has done it.
 

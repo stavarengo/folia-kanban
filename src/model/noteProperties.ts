@@ -77,9 +77,11 @@ export function disagreements(text: string): Disagreement[] {
 const HOW_TO_MEND: Record<Disagreement, string> = {
   "closing-line":
     "The line that closes its properties has something after the `---`, often spaces. Open the note, switch it to Source mode (in its More options menu) and make that line exactly `---`.",
-  mark: "The file starts with an invisible text-encoding mark (a byte-order mark). Open the note, type a space anywhere and delete it again: Obsidian then saves the note without the mark.",
+  // Obsidian saves a note only when its text differs from what it last read, so a space deleted
+  // before the save a couple of seconds later saves nothing (measured on 1.15.1).
+  mark: "The file starts with an invisible text-encoding mark (a byte-order mark). Open the note, type a space at the end of its text and wait a few seconds: Obsidian then saves the note without the mark, and the space can be deleted again.",
   "line-endings":
-    "It uses old-style line endings (a carriage return on its own), which no view shows. Open the note, type a space anywhere and delete it again: Obsidian then saves the note with ordinary line endings.",
+    "It uses old-style line endings (a carriage return on its own), which no view shows. Open the note, type a space at the end of its text and wait a few seconds: Obsidian then saves the note with ordinary line endings, and the space can be deleted again.",
 };
 
 /** Why the note at `path` was not written, and what a person does to the note so that it can be. */
