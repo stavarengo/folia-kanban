@@ -4,6 +4,7 @@ import tseslint from "typescript-eslint";
 import vitest from "@vitest/eslint-plugin";
 import globals from "globals";
 import obsidianmd from "eslint-plugin-obsidianmd";
+import { noteWrites } from "./scripts/eslint-note-writes.mjs";
 
 const jsxA11yTyped =
   /** @type {{ flatConfigs: Record<string, import("eslint").Linter.Config> }} */ (jsxA11y);
@@ -98,22 +99,6 @@ const API_GATE = {
   selector: "Identifier[name='requireApiVersion'], Literal[value='requireApiVersion']",
   message:
     "Gate newer Obsidian APIs in src/obsidian/compat.ts, with a fallback for older apps; requireApiVersion belongs there only.",
-};
-
-/**
- * Writes to a note, refused outside NoteWriter, which holds every one of them to one rule: only a
- * property write changes what Obsidian reads as the note's properties, and no write leaves text
- * that would become properties once they are gone (`bodyWritten` in src/model/noteProperties.ts).
- * A board reads its card folder from its note's properties.
- */
-const NOTE_WRITE_GATE = {
-  selector: [
-    "MemberExpression[object.property.name='fileManager'][property.name='processFrontMatter']",
-    "MemberExpression[object.property.name='vault'][property.name=/^(process|modify|append)$/]",
-    "MemberExpression[object.name='vault'][property.name=/^(process|modify|append)$/]",
-  ].join(", "),
-  message:
-    "Write notes through NoteWriter (src/obsidian/noteWriter.ts), which keeps every write from changing what Obsidian reads as the note's properties.",
 };
 
 export default [
@@ -340,11 +325,20 @@ export default [
     rules: { "no-restricted-syntax": ["error", API_GATE] },
   },
   {
-    // Every write to a note's text goes through NoteWriter. The gate above is repeated: a later
-    // block replaces the rule's options.
+    // Every write to a note goes through NoteWriter, which holds each one to one rule: a note is
+    // written only while Obsidian's reader, its property writer and Folia's parser read it the
+    // same way, and no write leaves text that would become properties (src/model/noteProperties.ts).
+    // A board reads its card folder from its note's properties. A rule of its own, judged by type,
+    // so no other block's options can drop it and no alias walks around it.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/obsidian/compat.ts", "src/obsidian/noteWriter.ts"],
-    rules: { "no-restricted-syntax": ["error", API_GATE, NOTE_WRITE_GATE] },
+    ignores: ["src/obsidian/noteWriter.ts"],
+    plugins: { folia: { rules: { "note-writes": noteWrites } } },
+    rules: { "folia/note-writes": "error" },
+  },
+  {
+    // The Folia Mod's own scripts, written into the folder the launcher names. They are not notes.
+    files: ["src/obsidian/foliaMod.ts"],
+    rules: { "folia/note-writes": ["error", { allow: ["DataAdapter.write"] }] },
   },
   {
     // Obsidian draws its tooltip from an element's aria-label, so a `title` would put the browser's

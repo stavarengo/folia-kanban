@@ -79,10 +79,9 @@ export async function createCardNote(
   if (!app.vault.getAbstractFileByPath(config.cardFolder))
     await app.vault.createFolder(config.cardFolder).catch(() => {});
   const path = cardPath(app, config.cardFolder, card.title);
-  writer.markWrite(path);
   // Create the note first, then let Obsidian serialize the frontmatter — never hand-build
   // YAML (an odd column id / title could otherwise produce malformed frontmatter).
-  const file = await app.vault.create(path, "").catch((e: unknown) => {
+  const file = await writer.create(path).catch((e: unknown) => {
     throw unwritten(app, e);
   });
   try {

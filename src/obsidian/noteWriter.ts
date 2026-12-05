@@ -251,6 +251,20 @@ export class NoteWriter {
   }
 
   /**
+   * Create a note holding `text`, which is held to the rule a body write is: a new note never
+   * opens with properties its text spelled out, and is one the readings agree on.
+   */
+  async create(path: string, text = ""): Promise<TFile> {
+    const written = bodyWritten("", text);
+    if (written === null)
+      throw new Error(
+        `${path} was not created: Obsidian and Folia would read its text differently.`,
+      );
+    this.markWrite(path);
+    return this.app.vault.create(path, written);
+  }
+
+  /**
    * Edit one line of a note, but only while the note still reads the way the caller described it.
    * `vault.process` is what makes a read-modify-write see the current bytes, so the check belongs
    * INSIDE its callback — against the very text the edit is about to be made on, not against a

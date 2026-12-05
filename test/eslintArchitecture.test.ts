@@ -167,6 +167,96 @@ describe("Node and DOM globals fence", () => {
   );
 });
 
+describe("note writes go through NoteWriter", () => {
+  const head = 'import type { App, DataAdapter, TFile, Vault } from "obsidian";\n';
+  const writes: [string, string, number][] = [
+    [
+      "the vault spelled out",
+      "export const w = (app: App, f: TFile) => app.vault.modify(f, '');",
+      1,
+    ],
+    [
+      "each way the vault writes or creates a note",
+      "export const w = (v: Vault, f: TFile) => [v.process(f, (t) => t), v.append(f, ''), v.create('a.md', ''), v.modifyBinary(f, new ArrayBuffer(0)), v.copy(f, 'b.md')];",
+      5,
+    ],
+    [
+      "an alias of the vault",
+      "export const w = (app: App, f: TFile) => {\n  const store = app.vault;\n  return store.modify(f, '');\n};",
+      1,
+    ],
+    [
+      "a renamed destructured vault",
+      "export const w = ({ vault: store }: App, f: TFile) => store.modify(f, '');",
+      1,
+    ],
+    [
+      "a destructured method",
+      "export const w = (app: App) => {\n  const { process, modify: change } = app.vault;\n  return [process, change];\n};",
+      2,
+    ],
+    [
+      "a method destructured in a parameter list",
+      "export const w = ({ create }: Vault) => create;",
+      1,
+    ],
+    ["a bracketed key", "export const w = (v: Vault, f: TFile) => v['modify'](f, '');", 1],
+    [
+      "a bare file manager",
+      "export const w = ({ fileManager }: App, f: TFile) => fileManager.processFrontMatter(f, () => {});",
+      1,
+    ],
+    [
+      "the adapter",
+      "export const w = (app: App) => [app.vault.adapter.write('a.md', ''), app.vault.adapter.append('a.md', '')];",
+      2,
+    ],
+    [
+      "a narrowed copy of the adapter's type",
+      "export const w = (store: Pick<DataAdapter, 'write'>) => store.write('a.md', '');",
+      1,
+    ],
+    [
+      "a vault that may be absent",
+      "export const w = (v: Vault | null, f: TFile) => v?.modify(f, '');",
+      1,
+    ],
+  ];
+  const found = async (code: string, file: string) =>
+    (await ruleIdsOf(head + code + "\n", file)).filter((id) => id === "folia/note-writes").length;
+
+  it.each(writes)("rejects %s outside the writer", async (_, code, count) => {
+    expect(await found(code, "src/obsidian/vaultRepo.ts")).toBe(count);
+  });
+
+  // Each of these was once outside the rule: the version gate's file was exempt from it, and the
+  // block of rules for `src/ui` replaced the options that carried it.
+  it.each(["src/obsidian/compat.ts", "src/ui/App.tsx", "src/main.ts", "src/view.tsx"])(
+    "rejects a note write in %s",
+    async (file) => {
+      expect(await found(writes[0]![1], file)).toBe(1);
+    },
+  );
+
+  it("leaves the writer itself free to write", async () => {
+    for (const [, code] of writes) expect(await found(code, "src/obsidian/noteWriter.ts")).toBe(0);
+  });
+
+  it("lets the Folia Mod write its own files through the adapter, and nothing else", async () => {
+    const mod = "src/obsidian/foliaMod.ts";
+    expect(await found(writes[9]![1], mod)).toBe(0);
+    expect(await found(writes[0]![1], mod)).toBe(1);
+    expect(await found("export const w = (a: DataAdapter) => a.append('a.md', '');", mod)).toBe(1);
+  });
+
+  it("leaves reads, and the writer's own methods of the same name, alone", async () => {
+    const code =
+      'import type { NoteWriter } from "./noteWriter";\n' +
+      "export const r = (app: App, f: TFile, writer: NoteWriter) => [app.vault.read(f), app.vault.cachedRead(f), app.vault.adapter.read('a.md'), app.fileManager.trashFile(f), writer.processFrontMatter('a.md', () => {}), writer.create('a.md')];";
+    expect(await found(code, "src/obsidian/vaultRepo.ts")).toBe(0);
+  });
+});
+
 describe("scripts/ is linted", () => {
   it("runs the recommended rules on a script, with Node and browser globals", async () => {
     const [result] = await eslint.lintText(

@@ -108,7 +108,8 @@ export class BoardSetup {
       const folder = parent ?? this.app.fileManager.getNewFileParent(source);
       const path = uniqueNotePath(folder.path, NEW_BOARD_BASENAME, pathTaken(this.app.vault));
       const title = path.slice(path.lastIndexOf("/") + 1, -".md".length);
-      await this.makeBoard(await this.app.vault.create(path, boardNoteBody(title)), newLeaf);
+      const note = await new NoteWriter(this.app).create(path, boardNoteBody(title));
+      await this.makeBoard(note, newLeaf);
     } catch (e) {
       new Notice(`Folia Kanban: could not create the board note. ${String(e)}`, 8000);
     }
