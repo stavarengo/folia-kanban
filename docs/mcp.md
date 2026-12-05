@@ -183,7 +183,7 @@ The exception is a rule naming `unread:` or `assignee:me`. Both read state that 
 
 ### How much history a write records
 
-The **What history records** setting (Settings → Folia Kanban → **Comments and history**) applies to agent writes exactly as it applies to yours. **Everything** (`all`, the default) records moves, priority and due-date changes made by setting a value, comments, subtasks and card dependencies. Some edits, including changing an assignee or description, leave no history line. On **Moves only** (`moves`), only moves do, for an agent as much as for you. That is the parity: not "agents always write history", but "agents write whatever you would have written".
+The **What history records** setting (Settings → Folia Kanban → **Comments and history**) applies to agent writes exactly as it applies to yours. **Everything** (`all`, the default) records moves, setting a priority, setting or removing a due date, comments, subtasks and card dependencies. Some edits, including changing an assignee or description, leave no history line. On **Moves only** (`moves`), only moves do, for an agent as much as for you. That is the parity: not "agents always write history", but "agents write whatever you would have written".
 
 ## The contract
 

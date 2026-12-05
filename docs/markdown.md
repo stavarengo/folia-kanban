@@ -58,7 +58,7 @@ What each part does:
   - **Structural changes**: moves, and setting the priority, column or due date.
   - **Everything**, the default: all of those, plus comments, subtasks and card dependencies.
 
-  Some edits never add a line, such as changing the assignee or the description. Removing a due date adds a line with nothing after the arrow, such as `Due →`.
+  Some edits never add a line, such as changing the assignee or the description. With **Structural changes** or **Everything**, clearing a due date adds `Due date removed`.
 
 A card's title is its file name, unless the board is set to take titles from a heading in each card instead (`card-title: heading` on the board note; [`examples/title-modes/`](../examples/title-modes/) compares the two). When you rename a card whose title comes from a heading, the board edits that heading; otherwise it renames the file to match. Some titles cannot be a file name exactly, because they hold a character file names refuse or another note already has that name. The board then keeps the whole title in the card's `title` property and gives the file the closest name it can.
 

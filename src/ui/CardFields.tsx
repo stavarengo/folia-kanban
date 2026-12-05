@@ -49,6 +49,57 @@ function PriorityField({
   );
 }
 
+function DueField({
+  value,
+  onCommit,
+}: {
+  value: string;
+  onCommit: (value: string) => Promise<boolean>;
+}) {
+  const { draft, setDraft, commit, revert } = useFieldDraft(value, onCommit);
+  const keyDown = useRef(false);
+  const typed = useRef(false);
+  return (
+    <label>
+      <span className="folia-prop-key">Due</span>
+      <input
+        className="folia-prop-input"
+        type="date"
+        value={draft}
+        onChange={(e) => {
+          typed.current = keyDown.current;
+          setDraft(e.currentTarget.value);
+        }}
+        ref={(input) => {
+          if (!input) return;
+          // React's onChange also sees calendar previews. The native change confirms the pick.
+          input.onchange = () => {
+            if (typed.current || input.validity.badInput) return;
+            setDraft(input.value);
+            commit();
+          };
+        }}
+        onKeyDown={(e) => {
+          // The picker takes the keyup when one of its shortcuts opens it.
+          keyDown.current = !e.altKey && e.key !== " " && e.key !== "F4";
+          if (e.key === "Enter") {
+            e.preventDefault();
+            e.currentTarget.blur();
+          }
+        }}
+        onKeyUp={() => {
+          keyDown.current = false;
+        }}
+        onBlur={(e) => {
+          keyDown.current = false;
+          if (e.currentTarget.validity.badInput) revert();
+          else if (typed.current) commit();
+        }}
+      />
+    </label>
+  );
+}
+
 /**
  * The ASSIGNEE field: who is working on this card, typed as a name.
  *
@@ -205,15 +256,14 @@ export function CardFields({
           })()
         }
       />
-      <label>
-        <span className="folia-prop-key">Due</span>
-        <input
-          className="folia-prop-input"
-          type="date"
-          value={String(fm.due ?? "")}
-          onChange={(e) => void mutate(() => repo.setFrontmatter(path, { due: e.target.value }))}
-        />
-      </label>
+      <DueField
+        value={String(fm.due ?? "")}
+        onCommit={(due) =>
+          mutate(() =>
+            due ? repo.setFrontmatter(path, { due }) : repo.unsetFrontmatterKey(path, "due"),
+          )
+        }
+      />
       {/* Both of these go through the shared action rather than `mutate`, for the reason the
         priority field does: the context menu writes this key too, and one copy of "an empty
         value removes the key" is the only way the two surfaces cannot drift apart. The action

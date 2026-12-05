@@ -25,7 +25,7 @@ Some words have a built-in order and colour: A to D, P0 to P4, and words such as
 ## Due date
 
 1. Open the card's details.
-2. Click the calendar icon at the left of the **Due** field and pick the date.
+2. In **Due**, type the date and press Enter or click elsewhere to save it. You can also click the calendar icon and pick a day.
 
 The date is saved as soon as you pick it. To take it off, clear the date in the same field.
 

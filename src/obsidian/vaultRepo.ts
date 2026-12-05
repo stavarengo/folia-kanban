@@ -190,6 +190,7 @@ export class VaultRepository implements CardRepository {
 
   async unsetFrontmatterKey(path: string, key: string): Promise<void> {
     const { removed, before } = await this.writer.unsetKey(path, key);
+    if (removed && key === "due") await this.maybeHistory(path, "due", dueLine(""));
     // Dropping `status` sends the card back to its parent's column; it is not a move into one.
     if (removed && key === "status") this.status.wrote(path, before, null, false);
   }

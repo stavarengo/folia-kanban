@@ -1856,6 +1856,16 @@ describe("field edits and their history lines", () => {
     expect(text).not.toContain("Order");
   });
 
+  it("records removing a due date only when there was one to remove", async () => {
+    const { app, repo } = repoWithCard("structural");
+    const path = "basic/Cards/One.md";
+    await repo.setFrontmatter(path, { due: "2026-12-06" });
+    await repo.unsetFrontmatterKey(path, "due");
+    await repo.unsetFrontmatterKey(path, "due");
+    expect(app.vault.frontmatter(path)).not.toHaveProperty("due");
+    expect(app.vault.text(path)?.match(/Due date removed/g)).toHaveLength(1);
+  });
+
   it("stays silent about the same edit when the scope does not ask for it", async () => {
     const { app, repo } = repoWithCard("moves");
 

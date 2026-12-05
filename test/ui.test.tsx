@@ -910,6 +910,52 @@ describe("card detail", () => {
     expect(within(detail).getByText("area", { selector: ".folia-prop-key" })).toBeInTheDocument();
   });
 
+  it.each(["Enter", "blur"])("saves the finished due date once on %s", async (finish) => {
+    const user = userEvent.setup();
+    const repo = makeRepo();
+    const write = vi.spyOn(repo, "setFrontmatter");
+    render_(repo);
+    await user.click(await screen.findByText("Alpha"));
+    const due = await screen.findByLabelText("Due", { selector: "input" });
+    due.focus();
+    // jsdom has no date segments. Replay what the native field reports for each year digit.
+    for (const [index, digit] of Array.from("2026").entries()) {
+      const year = "2026".slice(0, index + 1).padStart(4, "0");
+      fireEvent.keyDown(due, { key: digit });
+      fireEvent.input(due, { target: { value: `${year}-12-06` } });
+      fireEvent.keyUp(due, { key: digit });
+      fireEvent.change(due);
+      expect(write).not.toHaveBeenCalled();
+    }
+    if (finish === "Enter") await user.keyboard("{Enter}");
+    else await user.tab();
+    await waitFor(() =>
+      expect(write).toHaveBeenCalledExactlyOnceWith("Tasks/Alpha.md", { due: "2026-12-06" }),
+    );
+    expect(due).toHaveValue("2026-12-06");
+  });
+
+  it("saves a calendar selection and clears it without leaving the field", async () => {
+    const user = userEvent.setup();
+    const repo = makeRepo();
+    const write = vi.spyOn(repo, "setFrontmatter");
+    render_(repo);
+    await user.click(await screen.findByText("Alpha"));
+    const due = await screen.findByLabelText("Due", { selector: "input" });
+    due.focus();
+    fireEvent.keyDown(due, { key: " " }); // opens the picker, which receives the keyup
+    fireEvent.input(due, { target: { value: "2026-12-07" } });
+    fireEvent.input(due, { target: { value: "2026-12-08" } });
+    expect(write).not.toHaveBeenCalled();
+    fireEvent.change(due);
+    await waitFor(() =>
+      expect(write).toHaveBeenCalledExactlyOnceWith("Tasks/Alpha.md", { due: "2026-12-08" }),
+    );
+    fireEvent.input(due, { target: { value: "" } });
+    fireEvent.change(due);
+    await waitFor(() => expect(repo.files.get("Tasks/Alpha.md")!.fm).not.toHaveProperty("due"));
+  });
+
   it("edits a custom property", async () => {
     const user = userEvent.setup();
     const repo = makeRepo();

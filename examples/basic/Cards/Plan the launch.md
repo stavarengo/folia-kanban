@@ -2,7 +2,6 @@
 type: task
 status: doing
 priority: A
-due: ""
 created: 2026-01-12
 ---
 

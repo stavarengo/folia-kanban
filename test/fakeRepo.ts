@@ -209,7 +209,9 @@ export class FakeRepo implements CardRepository {
   }
 
   async unsetFrontmatterKey(path: string, key: string): Promise<void> {
-    delete this.entry(path).fm[key];
+    const fm = this.entry(path).fm;
+    if (key === "due" && key in fm) this.maybeHistory(path, "due", dueLine(""));
+    delete fm[key];
   }
 
   async applyMove(mutation: CardMutation) {

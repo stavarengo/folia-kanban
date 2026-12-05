@@ -44,7 +44,7 @@ export function priorityLine(value: string): string {
   return `Priority → ${value}`;
 }
 export function dueLine(value: string): string {
-  return `Due → ${value}`;
+  return value === "" ? "Due date removed" : `Due → ${value}`;
 }
 export function statusLine(value: string): string {
   return `Status → ${value}`;
