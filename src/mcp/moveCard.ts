@@ -68,7 +68,8 @@ type MoveArgs = z.infer<typeof input>;
  */
 function checklistLine(board: Board, ref: string): { parentPath: string; index: number } | null {
   const parsed = parseTodoPath(ref);
-  if (parsed && board.cards[parsed.parentPath]) return parsed;
+  // Own keys only, as in `resolveCardPath`: `toString#todo:0` names no card's line.
+  if (parsed && Object.prototype.hasOwnProperty.call(board.cards, parsed.parentPath)) return parsed;
   const todoRef = board.cards[resolveCardPath(board, ref)]?.todoRef;
   return todoRef ? { parentPath: todoRef.parentPath, index: todoRef.line.index } : null;
 }

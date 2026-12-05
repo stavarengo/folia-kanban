@@ -1574,6 +1574,13 @@ describe("names that belong to every object, not to any card", () => {
     );
   });
 
+  it("says no card's checklist line answers to a prototype method name", async () => {
+    const { host } = fixture();
+    await expect(
+      call(host, "move_card", { board: "Board.md", card: "toString#todo:0", column: "done" }),
+    ).rejects.toThrow(/No card "toString#todo:0"/);
+  });
+
   it("treats a property named like a prototype method as an ordinary property", async () => {
     const { host, repo } = fixture();
     await call(host, "update_card", {
