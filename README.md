@@ -49,107 +49,120 @@ To turn it on, open Settings → **Folia Kanban** and switch on **Enable AI assi
 
 ### Card dependencies
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-dependencies.dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-dependencies.light.png">
+  <img align="left" width="46%" alt="Two cards on the board: one marked Blocked, and the card holding it up marked Blocks 1" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-dependencies.dark.png">
+</picture>
+
 Open the card that has to finish first and, under **Blocks**, add the cards that are waiting for it. Those cards then show it under **Blocked by**. While the work is unfinished, the board marks both cards, and the **Blocked** filter shows every card that is waiting. [How to link cards](https://github.com/stavarengo/folia-kanban/blob/main/docs/features/card-dependencies.md)
 
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-dependencies.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-dependencies.light.png">
-  <img alt="Two cards on the board: one marked Blocked, and the card holding it up marked Blocks 1" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-dependencies.dark.png">
-</picture>
-</p>
+<br clear="left">
 
 ### Assignees
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-assignees.dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-assignees.light.png">
+  <img align="left" width="46%" alt="Cards on the board showing the names of the people assigned to them" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-assignees.dark.png">
+</picture>
+
 Put a person's name on a card and it shows on the card. Names are plain text, so there are no accounts to set up. Set your own name once in Settings, and **Assign to me** takes one click while the **Mine** filter shows only your cards. [How to assign cards](https://github.com/stavarengo/folia-kanban/blob/main/docs/features/assignees.md)
 
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-assignees.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-assignees.light.png">
-  <img alt="Cards on the board showing the names of the people assigned to them" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-assignees.dark.png">
-</picture>
-</p>
+<br clear="left">
 
 ### Subtasks
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-subtasks.dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-subtasks.light.png">
+  <img align="left" width="46%" alt="A card with a progress bar for its subtasks and a subcard nested under it" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-subtasks.dark.png">
+</picture>
+
 Split a card into subtasks and tick them off as you go; the card's progress bar fills up. When a piece of the work needs a card of its own, add a subcard instead: a whole card for a smaller step, shown under the card it belongs to. A subcard can also move to a column of its own, and still counts in that card's progress bar. [How subtasks and subcards work](https://github.com/stavarengo/folia-kanban/blob/main/docs/features/subtasks.md)
 
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-subtasks.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-subtasks.light.png">
-  <img alt="A card with a progress bar for its subtasks and a subcard nested under it" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-subtasks.dark.png">
-</picture>
-</p>
+<br clear="left">
 
 ### Column rules
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-column-rules.dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-column-rules.light.png">
+  <img align="left" width="46%" alt="A column with a rule beside the board's other columns, showing the cards that match its rule" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-column-rules.dark.png">
+</picture>
+
 Give a column a rule, such as `tag:design`, and it gathers every card labelled with the tag *design* from across the board. A card in an ordinary column also stays where it is. You type the rule into the column's **Filter rule** field, with nothing to set up in the note. [How column rules work](https://github.com/stavarengo/folia-kanban/blob/main/docs/features/column-rules.md)
 
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-column-rules.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-column-rules.light.png">
-  <img alt="A column with a rule beside the board's other columns, showing the cards that match its rule" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-column-rules.dark.png">
-</picture>
-</p>
+<br clear="left">
 
 ### Card comments
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-comments.dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-comments.light.png">
+  <img align="left" width="46%" alt="Cards on the board with comment badges, one marked with a dot for unread comments" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-comments.dark.png">
+</picture>
+
 Discuss the work right on the card. Set your name once, and a dot on the speech bubble that counts a card's comments tells you it has comments from others that you have not read yet; the **Unread** filter gathers every such card. [How card comments work](https://github.com/stavarengo/folia-kanban/blob/main/docs/features/card-comments.md)
 
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-comments.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-comments.light.png">
-  <img alt="Cards on the board with comment badges, one marked with a dot for unread comments" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-comments.dark.png">
-</picture>
-</p>
+<br clear="left">
 
 ## Also on the board
 
+<table>
+<tr>
+<td width="46%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-move-homepage.dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-move-homepage.light.png">
+  <img alt="The card Redesign the homepage being dragged from In Progress into In Review" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-move-homepage.dark.png" width="560">
+</picture>
+</td>
+<td>
+
 **Move cards by mouse or keyboard.** Drag a card to another column or to a new place in its own. To make the same moves with the keyboard, press Space to pick up the card, use the arrow keys to move it, then press Space again to drop it. [Moving cards, in full](https://github.com/stavarengo/folia-kanban/blob/main/docs/features/move-cards.md)
 
-<p>
+</td>
+</tr>
+<tr>
+<td width="46%">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-move.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-move.light.png">
-  <img alt="The card Set up redirects being dragged from Todo into In Progress" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-move.dark.png" width="560">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-search.dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-search.light.png">
+  <img alt="The search box with the word page typed, and the board narrowed to the two cards that match" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-search.dark.png" width="560">
 </picture>
-</p>
+</td>
+<td>
 
 **Search and filter the board.** Click the search box above the board, or press <kbd>/</kbd>, and type to find cards by title, tag, priority or assignee, or narrow the board with one click on **Mine**, **Overdue**, **Due soon**, **Blocked** or **Unread**. [Search and filters, in full](https://github.com/stavarengo/folia-kanban/blob/main/docs/features/search-and-filter.md)
 
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-search.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-search.light.png">
-  <img alt="The search box with the word page typed, and the board narrowed to the two cards that match" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-search.dark.png" width="560">
-</picture>
-</p>
+</td>
+</tr>
+</table>
 
 ## Your board is just Markdown
 
-Each card is an ordinary note in your vault, so there is no database and nothing to export. What you change on a card, such as its column or due date, is saved in its note, and when you edit the note, the board shows the change. This is the card "Plan the launch", opened as a note:
+Each card is an ordinary note in your vault, so there is no database and nothing to export. What you change on a card, such as its column or due date, is saved in its note, and when you edit the note, the board shows the change. Both views below show the same card, "Plan the launch".
 
-<p>
+<table>
+<thead><tr><th>Opened as a note</th><th>On the board</th></tr></thead>
+<tbody><tr>
+<td width="55%" valign="top">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-note.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-note.light.png">
-  <img alt="The card Plan the launch opened as a note in Obsidian, with its properties, such as priority and due date, at the top, its description, its subtasks and a comment" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/readme-note.dark.png" width="560">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-note.dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-note.light.png">
+  <img alt="The card Plan the launch opened as a note in Obsidian, with its properties, such as priority and due date, at the top, its description, its subtasks and a comment" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-note.dark.png" width="560">
 </picture>
-</p>
-
-And this is the same note on the board:
-
-<p>
+</td>
+<td valign="top">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/markdown-card.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/markdown-card.light.png">
-  <img alt="The Plan the launch card on the board, with its priority, assignee, progress bar and the nested subcard Draft the announcement" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/main/images/markdown-card.dark.png" width="320">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/markdown-card.dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/markdown-card.light.png">
+  <img alt="The Plan the launch card on the board, with its priority, assignee, progress bar and the nested subcard Draft the announcement" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/markdown-card.dark.png" width="320">
 </picture>
-</p>
+</td>
+</tr></tbody>
+</table>
 
 [What each part of the note does](https://github.com/stavarengo/folia-kanban/blob/main/docs/markdown.md)
 
