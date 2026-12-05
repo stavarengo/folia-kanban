@@ -31,6 +31,16 @@ if (hasDom) {
       return el;
     };
   }
+  // The same helpers as globals, which make a node that is not in the document yet.
+  Object.assign(globalThis, {
+    createFragment: () => document.createDocumentFragment(),
+    createEl: (tag: keyof HTMLElementTagNameMap, o?: DomElementInfo) => {
+      const el = document.createElement("div").createEl(tag, o);
+      if (o?.href) el.setAttribute("href", o.href);
+      el.remove();
+      return el;
+    },
+  });
   if (!HTMLElement.prototype.createDiv) {
     HTMLElement.prototype.createDiv = function (this: HTMLElement, o?: DomElementInfo | string) {
       return this.createEl("div", o);

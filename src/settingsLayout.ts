@@ -134,7 +134,7 @@ export const SETTING_COPY = {
   },
   mcpEnabled: {
     name: "Enable agent access",
-    desc: "Let an AI assistant read and change the boards and cards in this vault. Its changes show in a card's history the same way yours do. At the usual settings, only programs on this computer can connect. Off until you turn it on. See docs/ai-assistant.md for how to connect your assistant.",
+    desc: "Let an AI assistant read and change the boards and cards in this vault. Its changes show in a card's history the same way yours do. At the usual settings, only programs on this computer can connect. Off until you turn it on. See [how to connect your assistant](docs/ai-assistant.md).",
   },
   mcpPort: {
     name: "Server port",
@@ -142,11 +142,11 @@ export const SETTING_COPY = {
   },
   mcpBindAddress: {
     name: "Bind address",
-    desc: `Where agent access can be reached from. Leave it at ${MCP_DEFAULT_BIND_ADDRESS}, the default, so that only programs on this computer can connect. With any other address, another computer that can reach it and has the agent token can read and change every board in this vault${AGENT_REACH_MARK}. Only used while agent access is on. Read docs/mcp.md before you change it.`,
+    desc: `Where agent access can be reached from. Leave it at ${MCP_DEFAULT_BIND_ADDRESS}, the default, so that only programs on this computer can connect. With any other address, another computer that can reach it and has the agent token can read and change every board in this vault${AGENT_REACH_MARK}. Only used while agent access is on. Read [the technical reference](docs/mcp.md) before you change it.`,
   },
   agentCommand: {
     name: "Command",
-    desc: "The shell command a card starts when the board, or an agent, moves it into a column whose board note gives it `agent:`. It runs in the column's `cwd`, detached from Obsidian, so it outlives it. Write placeholders such as {{card}} or {{prompt}} bare, never inside quotes: each becomes one shell word. The same context arrives as FOLIA_* variables, and the agent token only ever as FOLIA_MCP_TOKEN. The default opens a Claude Code session in a tmux window (attach with `tmux -L folia attach -t agents`) with the Folia Mod loaded: the session reaches the board without any setup, names its card on its status line, and stops once the card leaves the column. Empty it to go back to the default. Only used while agent access is on. See docs/agents-in-columns.md.",
+    desc: "The shell command a card starts when the board, or an agent, moves it into a column whose board note gives it `agent:`. It runs in the column's `cwd`, detached from Obsidian, so it outlives it. Write placeholders such as {{card}} or {{prompt}} bare, never inside quotes: each becomes one shell word. The same context arrives as FOLIA_* variables, and the agent token only ever as FOLIA_MCP_TOKEN. The default opens a Claude Code session in a tmux window (attach with `tmux -L folia attach -t agents`) with the Folia Mod loaded: the session reaches the board without any setup, names its card on its status line, and stops once the card leaves the column. Empty it to go back to the default. Only used while agent access is on. See [the Agents in columns guide](docs/agents-in-columns.md).",
   },
   agentPrompt: {
     name: "Prompt",
@@ -158,12 +158,13 @@ export const SETTING_COPY = {
   },
   experimentalAgentColumns: {
     name: "Agents in columns",
-    desc: "Start an AI agent on every card the board, or an agent, moves into a column whose board note gives it `agent:`, and show its settings under Agents in columns. Experimental: it may change or break in any release, so use it at your own risk. Off until you turn it on, and it needs agent access as well. While it is off, `agent:` in your notes is kept as it is and does nothing. See docs/agents-in-columns.md.",
+    desc: "Start an AI agent on every card the board, or an agent, moves into a column whose board note gives it `agent:`, and show its settings under Agents in columns. Experimental: it may change or break in any release, so use it at your own risk. Off until you turn it on, and it needs agent access as well. While it is off, `agent:` in your notes is kept as it is and does nothing. See [the Agents in columns guide](docs/agents-in-columns.md).",
   },
 } as const satisfies Record<EditableSettingKey, { name: string; desc: string }>;
 
 /** A row's name and description as the settings currently stand: the bind address names what a
- *  token on the network can start only while agent columns are on. Both renderings read this. */
+ *  token on the network can start only while agent columns are on. Both renderings read this, and
+ *  hand the description to {@link descParts} for its links. */
 export function settingCopy(
   key: EditableSettingKey,
   settings: KanbanSettings,
@@ -171,6 +172,27 @@ export function settingCopy(
   const { name, desc } = SETTING_COPY[key];
   const reach = settings.experimentalAgentColumns ? AGENT_REACH : "";
   return { name, desc: desc.replace(AGENT_REACH_MARK, reach) };
+}
+
+/** Where the guides are read. They are not shipped with the plugin, so a pointer to one is a web
+ *  link. */
+const DOCS_URL = "https://github.com/stavarengo/folia-kanban/blob/main/docs/";
+
+/** A stretch of a description: plain words, or words that link a guide. */
+export type DescPart = string | { text: string; href: string };
+
+/** A description cut up where it links a guide, which the copy writes as `[words](docs/page.md)`. */
+export function descParts(desc: string): DescPart[] {
+  const parts: DescPart[] = [];
+  let from = 0;
+  for (const link of desc.matchAll(/\[([^\]]+)\]\(docs\/([^)]+)\)/g)) {
+    const [whole, text = "", page = ""] = link;
+    if (link.index > from) parts.push(desc.slice(from, link.index));
+    parts.push({ text, href: DOCS_URL + page });
+    from = link.index + whole.length;
+  }
+  if (from < desc.length) parts.push(desc.slice(from));
+  return parts;
 }
 
 /**

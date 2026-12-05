@@ -13,6 +13,7 @@ import {
   heldFieldOutcome,
   isTemplateKey,
   settingDefinitions,
+  settingDesc,
   settingsPatchFor,
   templateFieldOutcome,
   type HeldFieldKey,
@@ -342,7 +343,7 @@ export class KanbanSettingTab extends PluginSettingTab {
     const copy = settingCopy(key, settings);
     const setting = new Setting(containerEl)
       .setName(copy.name)
-      .setDesc(copy.desc)
+      .setDesc(settingDesc(copy.desc))
       .setDisabled(disabled);
 
     switch (spec.kind) {
@@ -414,7 +415,7 @@ export class KanbanSettingTab extends PluginSettingTab {
     ): void => {
       new Setting(containerEl)
         .setName(copy.name)
-        .setDesc(copy.desc)
+        .setDesc(settingDesc(copy.desc))
         .setDisabled(off)
         .addButton((b) => b.setButtonText(copy.button).setDisabled(off).onClick(onClick));
     };

@@ -12,6 +12,7 @@ import {
   TOGGLE_SETTING_KEYS,
   ABOUT_HEADING,
   VERSION_SETTING_NAME,
+  descParts,
   isGroupShown,
   isRowDisabled,
   settingCopy,
@@ -207,6 +208,19 @@ function dropdownPatchFor(key: string, value: unknown): Partial<KanbanSettings> 
 }
 
 /**
+ * A row's description as Obsidian takes it on both rendering paths: the words themselves, or a
+ * fragment when they link a guide. Built afresh for every row drawn, because a fragment empties
+ * into the row it is given to.
+ */
+export function settingDesc(desc: string): string | DocumentFragment {
+  const parts = descParts(desc);
+  if (parts.every((part) => typeof part === "string")) return desc;
+  const fragment = createFragment();
+  for (const part of parts) fragment.append(typeof part === "string" ? part : createEl("a", part));
+  return fragment;
+}
+
+/**
  * What every row of one group needs to know about itself: the heading it sits under (which is also
  * a search term), where to read the settings, and what the tab can do.
  */
@@ -221,8 +235,10 @@ interface RowContext {
 function rowDefinition(key: EditableSettingKey, ctx: RowContext): SettingDefinition {
   const { heading, read, actions } = ctx;
   const spec: RowControlSpec = SETTING_CONTROLS[key];
+  const copy = settingCopy(key, read());
   const base = {
-    ...settingCopy(key, read()),
+    name: copy.name,
+    desc: settingDesc(copy.desc),
     aliases: [heading, ...(EXTRA_ALIASES[key] ?? [])],
   };
   // A held field is not a control at all: it draws itself and writes on blur, and its disabled
@@ -266,14 +282,14 @@ function tokenRows(ctx: RowContext): SettingDefinition[] {
   return [
     {
       name: MCP_TOKEN_COPY.name,
-      desc: MCP_TOKEN_COPY.desc,
+      desc: settingDesc(MCP_TOKEN_COPY.desc),
       aliases: [heading, AGENT_ACCESS_ALIAS, "mcp", "token", "bearer"],
       action: actions.copy,
       disabled: off,
     },
     {
       name: MCP_TOKEN_REGENERATE.name,
-      desc: MCP_TOKEN_REGENERATE.desc,
+      desc: settingDesc(MCP_TOKEN_REGENERATE.desc),
       aliases: [heading, AGENT_ACCESS_ALIAS, "mcp", "token", "regenerate", "revoke"],
       action: actions.regenerate,
       disabled: off,

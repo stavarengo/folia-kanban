@@ -6,7 +6,7 @@ import type {
   SettingGroup,
   SettingGroupItem,
 } from "obsidian";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -14,6 +14,7 @@ import {
   MCP_PORT_INVALID,
   heldFieldOutcome,
   settingDefinitions,
+  settingDesc,
   settingsPatchFor,
   type HeldFieldKey,
   templateFieldOutcome,
@@ -31,6 +32,7 @@ import {
   TOGGLE_SETTING_KEYS,
   USER_NAME_PLACEHOLDER,
   bindAddressConfirm,
+  descParts,
   isRowDisabled,
   settingCopy,
   type EditableSettingKey,
@@ -88,6 +90,16 @@ const rowsOf = (
 
 const rows = rowsOf(definitions).map((r) => r.row);
 
+/** A description as it reads on the tab, whether or not it carries links. */
+const descText = (desc: string | DocumentFragment | undefined): string =>
+  typeof desc === "string" ? desc : (desc?.textContent ?? "");
+
+/** A description's words with its links read as their words: what {@link descText} gives back. */
+const plain = (desc: string): string =>
+  descParts(desc)
+    .map((part) => (typeof part === "string" ? part : part.text))
+    .join("");
+
 /** The keys of every `control` row of the declarative tab, in the order it renders them. */
 const controlKeys = rows.flatMap((d) => ("control" in d && d.control ? [d.control.key] : []));
 
@@ -116,8 +128,55 @@ describe("settingDefinitions", () => {
       const def = rows.find(
         (d) => ("control" in d && d.control?.key === key) || d.name === copy.name,
       );
-      expect(def).toMatchObject(settingCopy(key as EditableSettingKey, ALL_ON));
+      const shared = settingCopy(key as EditableSettingKey, ALL_ON);
+      expect(def?.name).toBe(shared.name);
+      expect(descText(def?.desc)).toBe(plain(shared.desc));
     }
+  });
+
+  // A path in a description was a path the reader had to go and find. Every pointer to a guide is a
+  // link now, written in the copy as `[words](docs/page.md)` so both tabs draw the same one.
+  it("links every guide a description points at, and only guides that exist", () => {
+    const descs = [
+      ...Object.keys(SETTING_COPY).map((k) => settingCopy(k as EditableSettingKey, ALL_ON).desc),
+      MCP_TOKEN_COPY.desc,
+      MCP_TOKEN_REGENERATE.desc,
+    ];
+    const pages = descs.flatMap((desc) => {
+      expect(plain(desc), desc).not.toMatch(/docs\/|\.md\b|\]\(/);
+      return descParts(desc).flatMap((part) => (typeof part === "string" ? [] : [part.href]));
+    });
+    expect(new Set(pages.map((href) => href.split("/docs/")[1]))).toEqual(
+      new Set(["ai-assistant.md", "mcp.md", "agents-in-columns.md"]),
+    );
+    for (const href of pages) {
+      expect(href).toMatch(/^https:\/\/github\.com\/stavarengo\/folia-kanban\/blob\/main\/docs\//);
+      expect(existsSync(resolve(process.cwd(), "docs", href.split("/docs/")[1] ?? "")), href).toBe(
+        true,
+      );
+    }
+  });
+
+  it("draws a pointer to a guide as a link, and leaves a description without one as it is", () => {
+    const linked = settingDesc("See [the guide](docs/mcp.md) first.");
+    expect(descText(linked)).toBe("See the guide first.");
+    const anchors = typeof linked === "string" ? [] : [...linked.querySelectorAll("a")];
+    expect(anchors.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["the guide", "https://github.com/stavarengo/folia-kanban/blob/main/docs/mcp.md"],
+    ]);
+    expect(settingDesc("No guide here.")).toBe("No guide here.");
+    const switchRow = rows.find((d) => d.name === SETTING_COPY.mcpEnabled.name);
+    expect(typeof switchRow?.desc).not.toBe("string");
+  });
+
+  // The imperative tab is read as text for the same reason as above. A description handed to a row
+  // as it is written would show the link's markup to everyone on Obsidian below 1.13.
+  it("hands every description the imperative tab draws through the same link drawing", () => {
+    const source = readFileSync(resolve(process.cwd(), "src/obsidian/settingTab.ts"), "utf8");
+    const drawn = [...source.matchAll(/\.setDesc\(([^\n]*)/g)].map((m) => m[1] ?? "");
+    expect(drawn.filter((arg) => !arg.startsWith("settingDesc("))).toEqual([
+      "this.plugin.manifest.version);",
+    ]);
   });
 
   // The other rendering of the tab lives in src/obsidian/settingTab.ts, which is not imported here
@@ -506,7 +565,7 @@ describe("the agents-in-columns rows", () => {
       ).toBeUndefined();
     // Off, nothing else on the tab says what an agent column does, either.
     for (const row of offRows.filter((d) => d.name !== SETTING_COPY.experimentalAgentColumns.name))
-      expect(row.desc ?? "", row.name).not.toMatch(/agent column/);
+      expect(descText(row.desc), row.name).not.toMatch(/agent column/);
     expect(bindAddressConfirm("0.0.0.0", DEFAULT_SETTINGS).message).not.toMatch(/agent column/);
     expect(bindAddressConfirm("0.0.0.0", ALL_ON).message).toMatch(/agent column/);
     expect(settingCopy("mcpBindAddress", ALL_ON).desc).toMatch(/start an agent on this computer/);
