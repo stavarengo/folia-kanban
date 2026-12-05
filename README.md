@@ -6,7 +6,7 @@
 
 A kanban board for [Obsidian](https://obsidian.md) where every card is a note in your vault. Link cards that depend on each other, assign people, split work into subtasks and, if you want, let a compatible AI assistant help with your cards.
 
-**[Install](#install)** · [Your AI assistant](#let-your-ai-assistant-work-on-your-boards-optional) · [How does it work?](#how-does-it-work)
+**<a href="#install">Install</a>** · <a href="#let-your-ai-assistant-work-on-your-boards-optional)">Your AI assistant</a> · <a href="#how-does-it-work">How does it work?</a>
 
 <p>
 <picture>
@@ -19,6 +19,8 @@ A kanban board for [Obsidian](https://obsidian.md) where every card is a note in
 ## Your board, your way of working
 
 Folia Kanban gives you a board and leaves the way you work to you. Call the columns what you like, add more or remove them, and change them whenever you want. A card needs only a title: priority, due date, assignee and the rest are there when you want them, and a priority can be any word you like. When a column has more cards than the limit you gave it, or a card is waiting for another one, the board shows it. You can still move the card.
+
+<a name="let-your-ai-assistant-work-on-your-boards-optional)"></a>
 
 ## Let your AI assistant work on your boards (optional)
 
@@ -111,32 +113,12 @@ Discuss the work right on the card. Set your name once, and a dot on the speech 
 
 <table>
 <tr>
-<td width="46%">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-move-homepage.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-move-homepage.light.png">
-  <img alt="The card Redesign the homepage being dragged from In Progress into In Review" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-move-homepage.dark.png" width="560">
-</picture>
-</td>
-<td>
-
-**Move cards by mouse or keyboard.** Drag a card to another column or to a new place in its own. To make the same moves with the keyboard, press Space to pick up the card, use the arrow keys to move it, then press Space again to drop it. [Moving cards, in full](https://github.com/stavarengo/folia-kanban/blob/main/docs/features/move-cards.md)
-
-</td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-move-homepage.dark.png"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-move-homepage.light.png"><img alt="The card Redesign the homepage being dragged from In Progress into In Review" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-move-homepage.dark.png" width="100%"></picture></td>
+<td><b>Move cards by mouse or keyboard.</b> Drag a card to another column or to a new place in its own. To make the same moves with the keyboard, press Space to pick up the card, use the arrow keys to move it, then press Space again to drop it. <a href="https://github.com/stavarengo/folia-kanban/blob/main/docs/features/move-cards.md">Moving cards, in full</a></td>
 </tr>
 <tr>
-<td width="46%">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-search.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-search.light.png">
-  <img alt="The search box with the word page typed, and the board narrowed to the two cards that match" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-search.dark.png" width="560">
-</picture>
-</td>
-<td>
-
-**Search and filter the board.** Click the search box above the board, or press <kbd>/</kbd>, and type to find cards by title, tag, priority or assignee, or narrow the board with one click on **Mine**, **Overdue**, **Due soon**, **Blocked** or **Unread**. [Search and filters, in full](https://github.com/stavarengo/folia-kanban/blob/main/docs/features/search-and-filter.md)
-
-</td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-search.dark.png"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-search.light.png"><img alt="The search box with the word page typed, and the board narrowed to the two cards that match" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-search.dark.png" width="100%"></picture></td>
+<td><b>Search and filter the board.</b> Click the search box above the board, or press <kbd>/</kbd>, and type to find cards by title, tag, priority or assignee, or narrow the board with one click on <b>Mine</b>, <b>Overdue</b>, <b>Due soon</b>, <b>Blocked</b> or <b>Unread</b>. <a href="https://github.com/stavarengo/folia-kanban/blob/main/docs/features/search-and-filter.md">Search and filters, in full</a></td>
 </tr>
 </table>
 
@@ -147,20 +129,8 @@ Each card is an ordinary note in your vault, so there is no database and nothing
 <table>
 <thead><tr><th>Opened as a note</th><th>On the board</th></tr></thead>
 <tbody><tr>
-<td width="55%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-note.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-note.light.png">
-  <img alt="The card Plan the launch opened as a note in Obsidian, with its properties, such as priority and due date, at the top, its description, its subtasks and a comment" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-note.dark.png" width="560">
-</picture>
-</td>
-<td valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/markdown-card.dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/markdown-card.light.png">
-  <img alt="The Plan the launch card on the board, with its priority, assignee, progress bar and the nested subcard Draft the announcement" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/markdown-card.dark.png" width="320">
-</picture>
-</td>
+<td width="55%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-note.dark.png"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-note.light.png"><img alt="The card Plan the launch opened as a note in Obsidian, with its properties, such as priority and due date, at the top, its description, its subtasks and a comment" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/readme-note.dark.png" width="560"></picture></td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/markdown-card.dark.png"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/markdown-card.light.png"><img alt="The Plan the launch card on the board, with its priority, assignee, progress bar and the nested subcard Draft the announcement" src="https://raw.githubusercontent.com/stavarengo/folia-kanban/readme.preview-base/images/markdown-card.dark.png" width="320"></picture></td>
 </tr></tbody>
 </table>
 
