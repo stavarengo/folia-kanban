@@ -217,6 +217,7 @@ const createCard = tool({
     // put to the card `createCard` is about to write: a rule asking for a field this call has no way
     // to set is a rule the new card cannot satisfy.
     if (args.description !== undefined) refuseUnsafeDescription(args.description);
+    if (args.priority !== undefined) refuseMultilineEntry("priority", args.priority.trim());
     const laneCtx = boardMatchContext(board);
     // What the column's rule names is written onto the card, as the board's add-card button
     // writes it; a field this call passes explicitly wins over the rule's.
@@ -316,6 +317,7 @@ const updateCard = tool({
     // so whatever refuses the call refuses it with nothing written. The retitle is worked out here
     // once, on the card as this call's description leaves it, and that same retitle is written.
     const priority = args.priority?.trim();
+    if (priority) refuseMultilineEntry("priority", priority);
     if (priority) await repo.checkBoardNote({ priorities: [priority] });
     const { title, retryTitle, description, board: _board, card: _card, ...others } = args;
     const renamed =

@@ -48,11 +48,20 @@ export function refuseUnsafeDescription(description: string): void {
  * exactly that into the panel does the same thing. The tools are meant to be as capable as a
  * person, not more careful than one; it is the forging of the board's own record that is out of
  * bounds.
+ *
+ * A priority is held to the same rule, as the value the card is given once the space around it is
+ * trimmed: a change of priority is recorded as one line of the card's history, with the value in
+ * it. That line is written after the property, so a value it cannot hold has to be refused here,
+ * before either is.
  */
-export function refuseMultilineEntry(what: "subtask" | "comment", text: string): void {
+export function refuseMultilineEntry(what: "subtask" | "comment" | "priority", text: string): void {
   if (!/[\r\n]/.test(text)) return;
+  const written =
+    what === "priority"
+      ? "A priority is recorded in the card's history as a single line"
+      : `A ${what} is written as a single line`;
   throw new ToolError(
-    `A ${what} is written as a single line, so its text cannot contain a line break — spliced into the note, the second line would be read as Markdown of its own rather than as part of what you wrote. Send it as one line${what === "comment" ? ", or as several comments" : ""}.`,
+    `${written}, so its text cannot contain a line break — spliced into the note, the second line would be read as Markdown of its own rather than as part of what you wrote. Send it as one line${what === "comment" ? ", or as several comments" : ""}.`,
   );
 }
 

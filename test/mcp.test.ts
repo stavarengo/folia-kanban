@@ -1851,6 +1851,38 @@ describe("what a connected assistant can make a board read", () => {
     });
   });
 
+  // A change of priority is recorded as one line of the card's history, written after the
+  // property is. A value that line cannot hold is refused before either.
+  it.each([
+    ["a carriage return", "High\rNext"],
+    ["a line feed", "High\n## Comments"],
+    ["a Windows line break", "High\r\nNext"],
+  ])("refuses a priority holding %s before the card is written or made", async (_, priority) => {
+    const { app, host } = vault();
+    const card = "Work/Cards/Ordinary card.md";
+    const text = app.vault.text(card);
+    await expect(call(host, "update_card", { board: A, card, priority })).rejects.toThrow(
+      /priority is recorded in the card's history as a single line/,
+    );
+    await expect(
+      call(host, "update_card", { board: A, card, description: "Changed.", priority }),
+    ).rejects.toThrow(/single line/);
+    expect(app.vault.text(card)).toBe(text);
+    await expect(
+      call(host, "create_card", { board: A, title: "New priority", column: "todo", priority }),
+    ).rejects.toThrow(/single line/);
+    expect(app.vault.getFileByPath("Work/Cards/New priority.md")).toBeNull();
+    expect(app.vault.text(A)).toBe(BOARD_A);
+  });
+
+  it("still takes a priority with a line break only at its end, without it", async () => {
+    const { app, host } = vault();
+    const card = "Work/Cards/Ordinary card.md";
+    await call(host, "update_card", { board: A, card, priority: "high\r\n" });
+    app.metadataCache.catchUp(card);
+    expect(app.vault.frontmatter(card)).toMatchObject({ priority: "high" });
+  });
+
   it("teaches the board no priority when the card it came with cannot be made", async () => {
     const { app, host } = vault();
     const board = "Work/Deep board.md";
@@ -1977,7 +2009,12 @@ describe("what a connected assistant can make a board read", () => {
         key,
       ).rejects.toThrow(/relationship key/);
     }
-    await call(host, "update_card", { board, card, priority: "p0\n---\nfolia-board: false\n---" });
+    // A priority is one line, so one spelling out properties over several is refused; on one line
+    // it is a word like any other.
+    await expect(
+      call(host, "update_card", { board, card, priority: "p0\n---\nfolia-board: false\n---" }),
+    ).rejects.toThrow(/single line/);
+    await call(host, "update_card", { board, card, priority: "p0 --- folia-board: false ---" });
     app.metadataCache.catchUp(board);
     expect(app.vault.frontmatter(board)).toMatchObject({
       "folia-board": true,
