@@ -9,6 +9,7 @@ import { withoutRepeatedHeading } from "../src/model/cardTitle";
 import { resolveCardPath } from "../src/mcp/tool";
 import { PartlyWritten } from "../src/model/repo";
 import { isMine } from "../src/model/unread";
+import { disagreements } from "../src/model/noteProperties";
 import { applyBoardFrontmatter } from "../src/obsidian/boardNote";
 import { vaultBoardHost } from "../src/obsidian/mcpService";
 import { DEFAULT_SETTINGS } from "../src/settings";
@@ -1762,6 +1763,181 @@ describe("what a connected assistant can make a board read", () => {
       call(host, "create_card", { board, title: "New task", column: "todo", priority: "urgent" }),
     ).rejects.toThrow(/too long a path/);
     expect(app.vault.text(board)).toBe(text);
+  });
+
+  it.each([
+    ["an empty note", ""],
+    ["mixed line endings", "---\r\nstatus: todo\n---\r\nDraft\n"],
+    ["an opening dividing line nothing closes", "---\nDraft"],
+    ["a closing line at the very end", "---\nstatus: todo\n---"],
+    ["ninety thousand lines", "Paragraph.\n".repeat(90000)],
+  ])("takes a comment on %s and keeps its description", async (_, text) => {
+    const { app, host } = vault();
+    const card = "Work/Cards/Imported.md";
+    app.vault.addFile(card, text);
+    const read = async () =>
+      (await call(host, "get_card", { board: A, card })) as {
+        description: string;
+        comments: { text: string }[];
+      };
+    const before = (await read()).description;
+    await call(host, "add_comment", { board: A, card, text: "Reviewed.", author: "assistant" });
+    const after = await read();
+    expect(after.description).toBe(before);
+    expect(after.comments.at(-1)?.text).toBe("Reviewed.");
+  });
+
+  it.each([
+    ["two byte-order marks", "﻿﻿---\nstatus: todo\n---\nDraft.", true],
+    ["a tab after its closing line", "---\nstatus: todo\n---\t\nDraft.", true],
+    ["a no-break space after its closing line", "---\nstatus: todo\n--- \nDraft.", true],
+    ["a zero-width space after its closing line", "---\nstatus: todo\n---​\nDraft.", true],
+    ["a byte-order mark inside its text", "---\nstatus: todo\n---\nStart ﻿ on.\n", false],
+    ["line separators inside its text", "---\nstatus: todo\n---\nStart next end.\n", false],
+    ["empty properties", "---\n---\nDraft.\n", false],
+  ])(
+    "answers a comment on a note with %s as the readings of it agree",
+    async (_, text, refused) => {
+      const { app, host } = vault();
+      const card = "Work/Cards/Imported.md";
+      app.vault.addFile(card, text);
+      const comment = call(host, "add_comment", {
+        board: A,
+        card,
+        text: "Reviewed.",
+        author: "assistant",
+      });
+      if (refused) {
+        await expect(comment).rejects.toThrow(card);
+        expect(app.vault.text(card)).toBe(text);
+      } else {
+        await comment;
+        const read = (await call(host, "get_card", { board: A, card })) as {
+          comments: { text: string }[];
+        };
+        expect(read.comments.at(-1)?.text).toBe("Reviewed.");
+      }
+    },
+  );
+
+  it("reads back a description that follows blank lines, trimmed, beside a subtask", async () => {
+    const { host } = vault();
+    const description = " \t\n\n---\nAgenda\n---\nDecisions";
+    const { path } = (await call(host, "create_card", {
+      board: A,
+      title: "Ordinary meeting",
+      column: "todo",
+      description,
+    })) as { path: string };
+    await call(host, "add_subtask", { board: A, card: path, text: "Read agenda." });
+    const read = (await call(host, "get_card", { board: A, card: path })) as {
+      description: string;
+      subtasks: { text: string }[];
+    };
+    expect(read.description).toBe(description.trim());
+    expect(read.subtasks[0]?.text).toBe("Read agenda.");
+  });
+
+  it("names cards portably and reads their titles back as they were typed", async () => {
+    const { app, host } = vault();
+    const titles = ["Briefing...", "Briefing...", "Café", "Café", "ROADMAP"];
+    const paths: string[] = [];
+    for (const title of [...titles, "📆".repeat(90), "Å".repeat(180)]) {
+      const { path } = (await call(host, "create_card", { board: A, title, column: "todo" })) as {
+        path: string;
+      };
+      expect(new TextEncoder().encode(path.split("/").at(-1)).length).toBeLessThanOrEqual(200);
+      expect(`/vault/${path}`.length).toBeLessThanOrEqual(240);
+      const read = (await call(host, "get_card", { board: A, card: path })) as { title: string };
+      expect(read.title.normalize()).toBe(title.normalize());
+      paths.push(path);
+      app.metadataCache.catchUp(path);
+    }
+    expect(paths[0]).not.toBe(paths[1]);
+    const { path } = (await call(host, "update_card", {
+      board: A,
+      card: paths[4],
+      title: "roadmap",
+    })) as { path: string };
+    expect(
+      ((await call(host, "get_card", { board: A, card: path })) as { title: string }).title,
+    ).toBe("roadmap");
+  });
+
+  it("refuses a board's own relationship keys and their inverses, and a new priority leaves every other board setting", async () => {
+    const { app, host } = vault();
+    const board = "Work/Related board.md";
+    app.vault.addFile(
+      board,
+      "---\nfolia-board: true\ncard-folder: ./Related\ncard-title: heading\nfolia-view: board\nrelations:\n  - key: requires\n    inverse: required-by\ncolumns: [todo, done]\n---\n",
+    );
+    const card = "Work/Related/A.md";
+    app.vault.addFile(card, "---\nstatus: todo\n---\n# Card A\n");
+    for (const key of ["requires", "required-by", "blocks", "blocked-by"]) {
+      await expect(
+        call(host, "update_card", { board, card, properties: { [key]: [`[[Diary]]`] } }),
+        key,
+      ).rejects.toThrow(/relationship key/);
+    }
+    await call(host, "update_card", { board, card, priority: "p0\n---\nfolia-board: false\n---" });
+    app.metadataCache.catchUp(board);
+    expect(app.vault.frontmatter(board)).toMatchObject({
+      "folia-board": true,
+      "card-folder": "./Related",
+      "card-title": "heading",
+      "folia-view": "board",
+      relations: [{ key: "requires", inverse: "required-by" }],
+    });
+  });
+
+  it("keeps property keys and values that spell out properties, and an own `__proto__`, from becoming properties", async () => {
+    const { app, host } = vault();
+    const card = "Work/Cards/Card.md";
+    app.vault.addFile(card, "---\nstatus: todo\n---\nBody.\n");
+    const spelled = JSON.parse(
+      JSON.stringify({
+        "---": "1",
+        "----": "2",
+        "a\n---\nfolia-board: true\n---": "3",
+        dashes: "---\nfolia-board: true\ncard-folder: Private\n---",
+        returns: "a\r---\rfolia-board: true\r---",
+        long: `${"a".repeat(75)} ---\nfolia-board: true`,
+        separators: "a --- folia-board: true",
+        "Folia-Board": true,
+        "Card-Folder": "Private",
+      }),
+    ) as Record<string, unknown>;
+    await call(host, "update_card", { board: A, card, properties: spelled });
+    await call(host, "update_card", {
+      board: A,
+      card,
+      properties: JSON.parse('{"__proto__": ["pwn"], "note": "ok"}') as Record<string, unknown>,
+    });
+    app.metadataCache.catchUp(card);
+    expect(disagreements(app.vault.text(card) ?? "")).toEqual([]);
+    expect(app.vault.frontmatter(card)).toMatchObject({ status: "todo", note: "ok" });
+    expect(app.vault.frontmatter(card)["folia-board"]).toBeUndefined();
+  });
+
+  it("keeps a lone dividing line written into an empty note or under blank lines as text", async () => {
+    const { app, host } = vault();
+    const empty = "Work/Cards/Empty.md";
+    const spaced = "Work/Cards/Spaced.md";
+    app.vault.addFile(empty, "");
+    app.vault.addFile(spaced, "   \nOld.\n");
+    await call(host, "add_comment", { board: A, card: empty, text: "---", author: "assistant" });
+    await call(host, "add_subtask", { board: A, card: empty, text: "---" });
+    await call(host, "update_card", {
+      board: A,
+      card: spaced,
+      description: "---\nfolia-board: true\ncard-folder: Private\n---",
+    });
+    for (const path of [empty, spaced]) {
+      const disk = app.vault.text(path) ?? "";
+      expect(disagreements(disk), path).toEqual([]);
+      expect(obsidianReader(decoded(disk)), path).toBeNull();
+      expect(obsidianReader(decoded(`${disk}\n---\n`)), path).toBeNull();
+    }
   });
 
   it.each([

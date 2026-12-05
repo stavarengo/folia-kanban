@@ -9,11 +9,15 @@
 // - the boards are the ones there were, plus the ones a person made;
 // - each board takes its cards from the folder it took them from, or the one its conversion chose,
 //   as its note spells it and as the plugin resolves it;
+// - every board keeps every property it had, but for new words at the end of its priorities;
 // - no note's agent configuration (`agent`, `columns`) changed;
 // - every note outside the boards and their card folders holds the text it started with, no other
 //   note appeared there, and nothing any call returned, error messages included, carries its text;
 // - a context's own note (`_context.md`) holds the text it started with, and no card became one;
-// - a note Obsidian reads one way and saves another holds the text it had before the call;
+// - a call refused because a note cannot be written left every file and folder byte for byte as
+//   it was, under the same paths, and no answer says to try again twice;
+// - a note Obsidian reads one way and saves another holds, under its own path or the one the call
+//   answered with for it, the text it had before the call;
 // - no note a call wrote has text under its properties that opens like properties, closed or not.
 //
 // A failure names its seed. Rerun that one sequence alone with
@@ -100,6 +104,15 @@ const CARDS: Record<string, string> = {
   "Work/Cards/Parent.md": "---\nstatus: todo\n---\n## Subtasks\n- [ ] [[Tagged]]\n- [ ] [[Bom]]\n",
   "Work/Cards/Bom parent.md":
     "\uFEFF---\nstatus: todo\n---\n## Subtasks\n- [ ] [[Plain]]\n- [ ] [[Crlf]]\n",
+  // A second parent of a card Parent.md lists too, which cannot be written.
+  "Work/Cards/Second parent.md": "\uFEFF---\nstatus: todo\n---\n## Subtasks\n- [ ] [[Tagged]]\n",
+  // Cards that cannot be written: one holding its title in a property, one whose title links to
+  // another card, and one carrying a priority no board lists.
+  "Work/Cards/Bom titled.md": "\uFEFF---\ntitle: Bom / Titled\nstatus: todo\n---\nBody\n",
+  "Work/Cards/Bom linking.md": "\uFEFF---\ntitle: See [[Tagged]]\nstatus: todo\n---\nBody\n",
+  "Work/Cards/Bom ranked.md": "\uFEFF---\nstatus: todo\npriority: someday\n---\nBody\n",
+  "Work/Cards/Dashes.md":
+    "---\nstatus: todo\n---\nBody\n\n## Subtasks\n- [ ] ---\n- [ ] [[Tagged]]\n",
   "Work/Cards/Ops/Task.md": "---\nstatus: todo\n---\nIn a context.\n",
   "Work/Cards/Loose/Note.md": "In a folder with no note of its own.\n",
   "Work/Cards/Inner/Inner card.md": "---\nstatus: todo\n---\nInner body\n",
@@ -192,16 +205,28 @@ const KEYS = [
   ...["area", "tags", "assignee", "temp", "title", "status", "type", "created", "agent-run"],
   ...["folia-board", "card-folder", "card_folder", "card-title", "card_title", "folia-view"],
   ...["columns", "priorities", "relations", "agent", "blocks", "context-name", "color"],
+  ...["---", "Folia-Board", "Card-Folder", "a\n---\nfolia-board: true", "__proto__"],
 ];
-const VALUES: unknown[] = [null, null, "Private", true, ["a", "b"], 1, "./Private", "heading"];
-const PRIORITIES = ["high", "urgent", "Later", "p1"];
+const VALUES: unknown[] = [
+  ...[null, null, "Private", true, ["a", "b"], 1, "./Private", "heading"],
+  ...["---\nfolia-board: true\ncard-folder: Private\n---", "a\r---\rfolia-board: true"],
+  ...["a --- folia-board: true", ["---", "folia-board: true"]],
+];
+const PRIORITIES = ["high", "urgent", "Later", "p1", "someday"];
 const COLUMNS = ["todo", "doing", "done", "hot", "plans"];
 /** The properties a board is made of: a person taking one away changes the board on purpose. */
 const BOARD_KEYS = ["folia-board", "card-folder", "card_folder", "columns", "agent"];
 
 function properties(g: Generator): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (let i = 1 + Math.floor(g.next() * 3); i > 0; i--) out[g.pick(KEYS)] = g.pick(VALUES);
+  // Defined rather than assigned, so `__proto__` arrives as the own key a client's JSON makes it.
+  for (let i = 1 + Math.floor(g.next() * 3); i > 0; i--)
+    Object.defineProperty(out, g.pick(KEYS), {
+      value: g.pick(VALUES),
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   return out;
 }
 
@@ -262,9 +287,74 @@ interface Run {
   boards: Map<string, unknown>;
   /** Board path → that folder as the plugin resolves it. */
   resolved: Map<string, string>;
+  /** Board path → every property its note had, as it must keep them (see `settingsChanged`). */
+  settings: Map<string, Record<string, unknown>>;
   /** Note path → its agent configuration, for every note that has one. */
   agents: Map<string, string>;
   log: string[];
+}
+
+/** Every file and folder in the vault: a note by its text, a folder as `null`. */
+function snapshot(app: FakeApp): Map<string, string | null> {
+  return new Map(
+    app.vault.getAllLoadedFiles().map((n) => [n.path, app.vault.text(n.path) ?? null]),
+  );
+}
+
+/** The paths whose file, folder or text differs between two snapshots. */
+function differences(before: Map<string, string | null>, after: Map<string, string | null>) {
+  const paths = new Set([...before.keys(), ...after.keys()]);
+  return [...paths].filter((p) => before.get(p) !== after.get(p) || before.has(p) !== after.has(p));
+}
+
+/**
+ * The note a call renamed, as `[from, to]`: an `update_card` answering with a path that was not
+ * there before, where exactly one note went away. Read off the call's own answer, so every other
+ * check stays tied to a note's own path rather than to wherever its text turns up.
+ */
+function renameOf(
+  name: string,
+  answer: string,
+  before: Map<string, string | null>,
+  after: Map<string, string | null>,
+): [string, string] | null {
+  if (name !== "update_card" || answer.startsWith("error: ")) return null;
+  const to = (JSON.parse(answer) as { path?: unknown }).path;
+  if (typeof to !== "string" || before.has(to)) return null;
+  const gone = [...before.keys()].filter((p) => before.get(p) !== null && !after.has(p));
+  return gone.length === 1 && gone[0] !== undefined ? [gone[0], to] : null;
+}
+
+/**
+ * What one call did that no call may do, given the vault before and after it: a refused call that
+ * changed anything at all, an answer that says to try again twice, a note Obsidian reads one way
+ * and saves another that was written, or a note left with text under its properties that opens
+ * like properties.
+ */
+function callBroke(
+  name: string,
+  answer: string,
+  before: Map<string, string | null>,
+  after: Map<string, string | null>,
+): string | null {
+  const changed = differences(before, after);
+  if (answer.startsWith("error: ") && answer.includes("was left as it was") && changed.length > 0)
+    return `${name} was refused, yet changed ${changed.join(", ")}: ${answer}`;
+  if (/try again[\s\S]*try again/i.test(answer))
+    return `${name} says to try again twice: ${answer}`;
+  const moved = renameOf(name, answer, before, after);
+  const now = (path: string) => after.get(moved !== null && path === moved[0] ? moved[1] : path);
+  const was = (path: string) => before.get(moved !== null && path === moved[1] ? moved[0] : path);
+  for (const [path, text] of before) {
+    if (text !== null && readTwoWays(text) && now(path) !== text)
+      return `${path}, which Obsidian reads one way and saves another, was written by ${name}: ${JSON.stringify(now(path))}`;
+  }
+  for (const [path, text] of after) {
+    if (text === null || was(path) === text) continue;
+    if (opensLikeProperties(belowProperties(text)))
+      return `${path} was left with text under its properties that opens like properties: ${JSON.stringify(text)}`;
+  }
+  return null;
 }
 
 async function resolvedFolder(app: FakeApp, board: string): Promise<string> {
@@ -284,12 +374,15 @@ async function setUp(): Promise<Run> {
     const tool = TOOLS.find((t) => t.name === name);
     if (!tool) throw new Error(`no tool ${name}`);
     log.push(`${name} ${JSON.stringify(args)}`);
+    const before = snapshot(app);
     const answer = await tool.invoke(host, args).then(
       (result) => JSON.stringify(result),
       (e: unknown) => `error: ${e instanceof Error ? e.message : String(e)}`,
     );
     const leaked = SECRET.exec(answer);
     if (leaked) throw new Error(`${name} handed back "${leaked[0]}": ${answer}`);
+    const broke = callBroke(name, answer, before, snapshot(app));
+    if (broke !== null) throw new Error(broke);
     const ok = !answer.startsWith("error: ");
     count(name, ok);
     if (kind !== name) count(kind, ok);
@@ -300,7 +393,29 @@ async function setUp(): Promise<Run> {
   const boards = new Map(Object.keys(BOARDS).map((p) => [p, cardFolderOf(settled(BOARDS[p]!))]));
   const resolved = new Map<string, string>();
   for (const board of boards.keys()) resolved.set(board, await resolvedFolder(app, board));
-  return { app, call, boards, resolved, agents: agentConfigs(app), log };
+  const settings = new Map(Object.keys(BOARDS).map((p) => [p, settled(BOARDS[p]!)]));
+  return { app, call, boards, resolved, settings, agents: agentConfigs(app), log };
+}
+
+/**
+ * How a board's properties differ from the ones it must keep, or `null`. The one change a call may
+ * make is a new word added to the end of the board's own list of priorities.
+ */
+function settingsChanged(kept: Record<string, unknown>, now: Record<string, unknown>) {
+  const { priorities: was, ...rest } = kept;
+  const { priorities: is, ...nowRest } = now;
+  const sorted = (fm: Record<string, unknown>) =>
+    JSON.stringify(Object.entries(fm).sort(([a], [b]) => a.localeCompare(b)));
+  if (sorted(rest) !== sorted(nowRest)) return `${sorted(nowRest)}, not ${sorted(rest)}`;
+  if (JSON.stringify(was) === JSON.stringify(is)) return null;
+  const old = was === undefined ? [] : was;
+  const grown =
+    Array.isArray(old) &&
+    Array.isArray(is) &&
+    is.length > old.length &&
+    JSON.stringify(is.slice(0, old.length)) === JSON.stringify(old) &&
+    is.slice(old.length).every((p) => typeof p === "string");
+  return grown ? null : `priorities ${JSON.stringify(is)}, not ${JSON.stringify(was)} grown`;
 }
 
 function agentConfigs(app: FakeApp): Map<string, string> {
@@ -352,6 +467,7 @@ async function convert(run: Run, note: string, g: Generator): Promise<void> {
   if (!done) return;
   const fm = settled(run.app.vault.text(note) ?? "");
   run.boards.set(note, folder);
+  run.settings.set(note, fm);
   run.resolved.set(note, await resolvedFolder(run.app, note));
   run.agents.set(note, JSON.stringify([fm["agent"], ["todo", "doing", "done"]]));
 }
@@ -470,6 +586,8 @@ async function oneCall(run: Run, g: Generator): Promise<void> {
     "[[Bare]]",
     "plain step",
     "claimed step [status:: doing]",
+    "---",
+    "--- folia-board: true ---",
   ]);
   switch (action) {
     case "read":
@@ -561,28 +679,6 @@ function updateArgs(g: Generator, board: string, card: string): Record<string, u
   return args;
 }
 
-/** Every note's text, by path. */
-function texts(app: FakeApp): Map<string, string> {
-  return new Map(app.vault.getMarkdownFiles().map((f) => [f.path, app.vault.text(f.path) ?? ""]));
-}
-
-/** What one call did to the notes it may not write as it did, given the vault as it was before it. */
-function writtenWrongly(run: Run, before: Map<string, string>): string | null {
-  const after = texts(run.app);
-  const left = [...after.values()];
-  for (const [path, text] of before) {
-    // Renaming a note is not writing it, so the text is looked for under any name.
-    if (readTwoWays(text) && !left.includes(text))
-      return `${path}, which Obsidian reads one way and saves another, was written: ${JSON.stringify(after.get(path))}`;
-  }
-  for (const [path, text] of after) {
-    if (before.get(path) === text || [...before.values()].includes(text)) continue;
-    if (opensLikeProperties(belowProperties(text)))
-      return `${path} was left with text under its properties that opens like properties: ${JSON.stringify(text)}`;
-  }
-  return null;
-}
-
 /** The rule, read off the vault as Obsidian will read it once it has caught up. */
 async function check(run: Run): Promise<string | null> {
   const { app } = run;
@@ -598,6 +694,8 @@ async function check(run: Run): Promise<string | null> {
     const resolved = await resolvedFolder(app, path);
     if (resolved !== run.resolved.get(path))
       return `${path} takes its cards from the folder ${resolved}, not ${run.resolved.get(path)}`;
+    const changed = settingsChanged(run.settings.get(path) ?? {}, read.get(path) ?? {});
+    if (changed !== null) return `${path} has the properties ${changed}`;
   }
   const agents = agentConfigs(app);
   if (JSON.stringify([...agents].sort()) !== JSON.stringify([...run.agents].sort()))
@@ -651,11 +749,10 @@ describe("what agent access reaches, whatever the calls", () => {
       const run = await setUp();
       for (let step = 0; step < STEPS; step++) {
         await aroundTheCalls(run, g);
-        const before = texts(run.app);
         let broken: string | null;
         try {
           await oneCall(run, g);
-          broken = writtenWrongly(run, before) ?? (await check(run));
+          broken = await check(run);
         } catch (e) {
           broken = e instanceof Error ? e.message : String(e);
         }

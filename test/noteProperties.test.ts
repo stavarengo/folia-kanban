@@ -67,6 +67,12 @@ describe("a note's body never becomes its properties", () => {
     expect(joinBody("", `\n${body}`)).toBe(`\n${body}`);
   });
 
+  it("sets a body that opens with a byte-order mark and a block where the block cannot become properties", () => {
+    const fmText = "---\nstatus: todo\n---\n";
+    const joined = joinBody(fmText, "﻿---\nfolia-board: true\n---\n");
+    expect(obsidianReader(decoded(joined.slice(fmText.length)))).toBeNull();
+  });
+
   it("refuses a body write that would change the properties", () => {
     const note = "---\nstatus: todo\n---\nBody.\n";
     expect(bodyWritten(note, "---\nstatus: done\n---\nBody.\n")).toBeNull();

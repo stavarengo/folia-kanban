@@ -17,7 +17,7 @@ import {
 } from "../src/model/cardTitle";
 import { retargetTitleLinks, titleMarkdown } from "../src/model/titleMarkdown";
 import { parseBody } from "../src/model/card";
-import { obsidianReader } from "./obsidianFake";
+import { normalizePath, obsidianReader } from "./obsidianFake";
 
 const slugNote = `---
 status: todo
@@ -197,6 +197,25 @@ describe("cardFileName", () => {
     const name = cardFileName("Investigate why the nightly build fails", 0, 30);
     expect(name).toBe("Investigate why the nightly.md");
     expect(name).toHaveLength(30);
+  });
+  it("never names a card like a context's own note, whatever the title, its cut or its number", () => {
+    const titles = [
+      ...["_context", "_CONTEXT", "._context", "_context.", "_context...", " _context "],
+      ...["_context ", "_context ", "_context\u0085", "_context/", "/_context"],
+      ...["[_context](https://example.com)", "**_context**", "[[_context]]", "`_context`"],
+      `_context${".".repeat(120)}x`,
+      `_context ${".".repeat(120)}x`,
+      `_CONTEXT ${"a".repeat(200)}`,
+      `_context ${"🔥".repeat(80)}`,
+    ];
+    for (const raw of titles)
+      for (const n of [0, 1, 2])
+        for (const room of [23, 30, 80, 200]) {
+          const path = normalizePath(
+            `Work/Cards/Ops/${cardFileName(normalizeTitle(raw), n, room)}`,
+          );
+          expect(path.toLowerCase(), `${raw} n=${n} room=${room}`).not.toMatch(/\/_context\.md$/);
+        }
   });
 });
 
