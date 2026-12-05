@@ -1651,6 +1651,119 @@ describe("what a connected assistant can make a board read", () => {
     expect(app.vault.text(linking)).toBe(linkingText);
   });
 
+  // A call refused over a note it cannot write leaves every note as it was, and no file renamed,
+  // whichever of the notes it writes is the one refused and whatever else the call carries.
+  it.each(UNWRITABLE)(
+    "leaves a card's description as it was when the board's note with %s refuses the priority sent with it",
+    async (_, shaped, why) => {
+      const { app, host } = vault();
+      const board = "Work/Odd board.md";
+      const card = "Work/Cards/Inner/Agenda.md";
+      const cardText = "---\nstatus: todo\n---\nMeeting decisions, kept here.\n";
+      app.vault.addFile(board, shaped(INNER));
+      app.vault.addFile(card, cardText);
+      await expect(
+        call(host, "update_card", {
+          board,
+          card,
+          description: "Revised agenda.",
+          priority: "expedite",
+          due: "2026-12-24",
+        }),
+      ).rejects.toThrow(why);
+      expect(app.vault.text(card)).toBe(cardText);
+      expect(app.vault.text(board)).toBe(shaped(INNER));
+    },
+  );
+
+  it.each(UNWRITABLE)(
+    "teaches the board nothing when a card with %s refuses a field sent with a priority it already carries",
+    async (_, shaped, why) => {
+      const { app, host } = vault();
+      const card = "Work/Cards/Ranked.md";
+      const text = shaped("---\nstatus: todo\npriority: someday\n---\nBody.\n");
+      app.vault.addFile(card, text);
+      await expect(
+        call(host, "update_card", { board: A, card, priority: "someday", due: "2026-12-24" }),
+      ).rejects.toThrow(why);
+      expect(app.vault.text(card)).toBe(text);
+      expect(app.vault.text(A)).toBe(BOARD_A);
+    },
+  );
+
+  it.each(UNWRITABLE)(
+    "refuses a retitle of a card with %s that holds its title in a property, before the file moves",
+    async (_, shaped, why) => {
+      const { app, host } = vault();
+      const card = "Work/Cards/Original agenda.md";
+      const text = shaped("---\ntitle: Workshop / plan\nstatus: todo\n---\nKeep this agenda.\n");
+      app.vault.addFile(card, text);
+      const refused = call(host, "update_card", { board: A, card, title: "Workshop agenda" });
+      await expect(refused).rejects.toThrow(why);
+      await expect(refused).rejects.not.toThrow(/try again[\s\S]*try again/i);
+      expect(app.vault.getFileByPath(card)).not.toBeNull();
+      expect(app.vault.getFileByPath("Work/Cards/Workshop agenda.md")).toBeNull();
+      expect(app.vault.text(card)).toBe(text);
+    },
+  );
+
+  it("refuses a tick whose child another card lists, and that card cannot be written, before the box is ticked", async () => {
+    const { app, host } = vault();
+    const board = "Work/Done board.md";
+    app.vault.addFile(board, BOARD_A.replace("Work/Cards", "Work/Done cards"));
+    const notes = {
+      "Work/Done cards/Parent A.md": "---\nstatus: todo\n---\n## Subtasks\n- [ ] [[Child]]\n",
+      "Work/Done cards/Parent B.md": "﻿---\nstatus: todo\n---\n## Subtasks\n- [ ] [[Child]]\n",
+      "Work/Done cards/Child.md": "---\nstatus: todo\n---\nChild.\n",
+    };
+    for (const [path, text] of Object.entries(notes)) app.vault.addFile(path, text);
+    await expect(
+      call(host, "set_subtask_done", {
+        board,
+        card: "Work/Done cards/Parent A.md",
+        index: 0,
+        text: "[[Child]]",
+        done: true,
+      }),
+    ).rejects.toThrow(/Parent B\.md was left as it was/);
+    for (const [path, text] of Object.entries(notes)) expect(app.vault.text(path), path).toBe(text);
+  });
+
+  it("refuses a retitle that could not follow into another card's title before any other field of the call is written", async () => {
+    const { app, host } = vault();
+    const target = "Work/Cards/Target.md";
+    const linking = "Work/Cards/Linking.md";
+    const targetText = "---\nstatus: todo\n---\nOriginal.\n";
+    const linkingText = "﻿---\ntitle: See [[Target]]\n---\nBody.\n";
+    app.vault.addFile(target, targetText);
+    app.vault.addFile(linking, linkingText);
+    await expect(
+      call(host, "update_card", {
+        board: A,
+        card: target,
+        description: "Changed.",
+        priority: "urgent",
+        properties: { area: "work" },
+        title: "Renamed",
+      }),
+    ).rejects.toThrow(/Linking\.md was left as it was/);
+    expect(app.vault.text(target)).toBe(targetText);
+    expect(app.vault.text(linking)).toBe(linkingText);
+    expect(app.vault.text(A)).toBe(BOARD_A);
+    expect(app.vault.getFileByPath("Work/Cards/Renamed.md")).toBeNull();
+  });
+
+  it("teaches the board no priority when the card it came with cannot be made", async () => {
+    const { app, host } = vault();
+    const board = "Work/Deep board.md";
+    const text = `---\nfolia-board: true\ncard-folder: Work/${"x".repeat(220)}\ncolumns: [todo, done]\n---\n`;
+    app.vault.addFile(board, text);
+    await expect(
+      call(host, "create_card", { board, title: "New task", column: "todo", priority: "urgent" }),
+    ).rejects.toThrow(/too long a path/);
+    expect(app.vault.text(board)).toBe(text);
+  });
+
   it.each([
     ["one written by hand with nothing at the top", "Handwritten.\n", "\n"],
     ["an ordinary one", "---\narea: Work\n---\nBody.\n", "\n"],

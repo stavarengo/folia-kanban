@@ -9,7 +9,13 @@ import { Vault, type App, type FileManager, type MetadataCache } from "obsidian"
 import { VaultRepository } from "../src/obsidian/vaultRepo";
 import type { StatusReport } from "../src/model/agent";
 import { PartlyWritten, type Suggestion, type SuggestSource } from "../src/model/repo";
-import { moveCardOver, moveCardTo, setCardPriority } from "../src/model/boardOps";
+import {
+  addCard,
+  moveCardOver,
+  moveCardTo,
+  setCardPriority,
+  setCardStatus,
+} from "../src/model/boardOps";
 import { planDrop } from "../src/model/board";
 import { DataCorruptionError } from "../src/model/schemas";
 import { parseBody } from "../src/model/card";
@@ -3493,5 +3499,50 @@ describe("a reason the person is shown", () => {
     expect(Notice.shownFor.slice(0, 2)).toEqual([2200, 4000]);
     // About three words a second, which is a careful reading pace.
     expect(Notice.shownFor[2]).toBeGreaterThan((refusal.split(" ").length / 3) * 1000);
+  });
+});
+
+describe("a change from the board that writes more than one note", () => {
+  const BOARD = "---\nfolia-board: true\ncard-folder: Cards\ncolumns: [todo, done]\n---\n";
+
+  function vaultWith(notes: Record<string, string>, board = BOARD) {
+    const app = new FakeApp();
+    app.vault.addFile("Board.md", board);
+    for (const [path, text] of Object.entries(notes)) app.vault.addFile(path, text);
+    return { app, repo: new VaultRepository(app as unknown as App, "Board.md") };
+  }
+
+  it("moves a card from its Status field only once every card listing it can be ticked", async () => {
+    const notes = {
+      "Cards/Child.md": "---\nstatus: todo\n---\nChild.\n",
+      "Cards/Parent A.md": "---\nstatus: todo\n---\n## Subtasks\n- [ ] [[Child]]\n",
+      "Cards/Parent B.md": "﻿---\nstatus: todo\n---\n## Subtasks\n- [ ] [[Child]]\n",
+    };
+    const { app, repo } = vaultWith(notes);
+    const board = await repo.loadBoard();
+    await expect(
+      setCardStatus(repo, board, { path: "Cards/Child.md", status: "done" }),
+    ).rejects.toThrow(/Parent B\.md was left as it was/);
+    for (const [path, text] of Object.entries(notes)) expect(app.vault.text(path), path).toBe(text);
+  });
+
+  it("teaches the board no priority when a card added with one cannot be made", async () => {
+    const deep = BOARD.replace("Cards", `Cards/${"x".repeat(220)}`);
+    const { app, repo } = vaultWith({}, deep);
+    await expect(
+      addCard(repo, { title: "New task", columnId: "todo", fill: { priority: "urgent" } }),
+    ).rejects.toThrow(/too long a path/);
+    expect(app.vault.text("Board.md")).toBe(deep);
+  });
+
+  it("asks the board's note only about a change it would make", async () => {
+    const odd = `\uFEFF${BOARD.replace("columns", "priorities: [high]\ncolumns")}`;
+    const { repo } = vaultWith({}, odd);
+    const { columns } = (await repo.loadBoard()).config;
+    await expect(repo.checkBoardNote({ priorities: ["high"], columns })).resolves.toBeUndefined();
+    await expect(repo.checkBoardNote({ priorities: ["urgent"] })).rejects.toThrow(/text-encoding/);
+    await expect(repo.checkBoardNote({ columns: columns.slice(0, 1) })).rejects.toThrow(
+      /text-encoding/,
+    );
   });
 });

@@ -1,6 +1,6 @@
 import { useId, useRef } from "react";
 import type { Board, Card } from "../model/types";
-import { syncSubcardLines } from "../model/board";
+import { setCardStatus } from "../model/boardOps";
 import { assigneeValues, boardAssignees, sameAssignee, toggleAssignee } from "../model/assignees";
 import { priorityOptions } from "./cardView";
 import { useBoardActions, useRepo, useSettings } from "./context";
@@ -234,11 +234,9 @@ export function CardFields({
               // The panel's Status field is a column change like any other, so a lane that
               // would not draw the card refuses it here too.
               if (actions.refusedByLane(status, card) !== null) return;
-              await repo.setFrontmatter(path, { status });
               // If this card is somebody's subcard, its `- [ ] [[link]]` lines follow the
               // column, as a dragged tile's would.
-              const sync = syncSubcardLines(board, path, status);
-              if (sync) await repo.applyMove(sync);
+              await setCardStatus(repo, board, { path, status });
             })
           }
         />

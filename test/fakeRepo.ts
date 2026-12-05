@@ -415,6 +415,14 @@ export class FakeRepo implements CardRepository {
     this.entry(path);
   }
 
+  async checkMove(): Promise<void> {}
+
+  async checkRename(path: string): Promise<void> {
+    this.entry(path);
+  }
+
+  async checkBoardNote(): Promise<void> {}
+
   async rememberPriorities(values: string[]): Promise<void> {
     const merged = mergePriorities(this.config.priorities, values);
     if (merged === null) return;

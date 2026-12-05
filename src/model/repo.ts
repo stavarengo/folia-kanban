@@ -322,12 +322,24 @@ export interface CardRepository {
 
   /**
    * Refuse a note this repository would not write, before anything is written, with the reason in
-   * words a person can act on. A change that writes more than one note asks this of each first, so
-   * a refusal never leaves it half made. `setting` is the properties about to be set, when that is
-   * all the change does to the note: one that already holds them would not be written, and is not
-   * refused.
+   * words a person can act on. `setting` is the properties about to be set, when that is all the
+   * change does to the note: one that already holds them would not be written, and is not refused.
+   *
+   * This and the checks below write nothing. A change that writes more than one note, or renames a
+   * note before writing it, asks before its first write every note it will write but the one it
+   * writes first, whose own write refuses before it changes anything. So whatever refuses a change
+   * refuses it before anything is written.
    */
   checkWritable(path: string, setting?: Partial<CardFrontmatter>): Promise<void>;
+  /** Refuse what {@link applyMove} would refuse over a note it cannot write. */
+  checkMove(mutation: CardMutation): Promise<void>;
+  /** Refuse what {@link renameCard} would refuse before it writes, a note it cannot write included. */
+  checkRename(path: string, newTitle: string, options?: { retry?: boolean }): Promise<void>;
+  /**
+   * Refuse a board's note that {@link rememberPriorities} or {@link setColumns} would write and
+   * cannot. A change that would leave the note as it is is not refused.
+   */
+  checkBoardNote(change: { priorities?: string[]; columns?: ColumnDef[] }): Promise<void>;
 
   /**
    * Fold priority values into the board note's remembered vocabulary, so a value set through the

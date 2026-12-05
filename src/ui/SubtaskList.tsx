@@ -1,7 +1,7 @@
 import { useContext, type RefObject } from "react";
 import type { Board, CardBody, SubItem } from "../model/types";
-import { isTodoLine, syncSubcardLines, type LinkResolver } from "../model/board";
-import { setSubtaskDone } from "../model/boardOps";
+import { isTodoLine, type LinkResolver } from "../model/board";
+import { setCardStatus, setSubtaskDone } from "../model/boardOps";
 import { plainTitleText } from "../model/cardTitle";
 import { useBoardActions, useMatchContext, useRepo } from "./context";
 import { DetailDialogContext } from "./detailDialog";
@@ -118,9 +118,7 @@ function SubtaskColumnPicker({ board, path, item: s, resolve, mutate }: RowProps
             // same way — a lane draws by its rule and takes no card by hand.
             const childCard = board.cards[child];
             if (childCard && actions.refusedByLane(value, childCard) !== null) return;
-            await repo.setFrontmatter(child, { status: value });
-            const sync = syncSubcardLines(board, child, value);
-            if (sync) await repo.applyMove(sync);
+            await setCardStatus(repo, board, { path: child, status: value });
           });
           return;
         }

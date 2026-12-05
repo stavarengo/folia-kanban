@@ -9,7 +9,13 @@
 import type { MatchContext } from "./filter";
 import { laneRefusal } from "./lanes";
 import type { Board, Card, CardFrontmatter, SubItem } from "./types";
-import { moveCard, resolveDrop, syncSubtaskClaim, type CardMutation } from "./board";
+import {
+  moveCard,
+  resolveDrop,
+  syncSubcardLines,
+  syncSubtaskClaim,
+  type CardMutation,
+} from "./board";
 import { samePriority } from "./priorities";
 import type { CardRepository } from "./repo";
 import { PartlyWritten, StaleLineError } from "./repo";
@@ -102,9 +108,10 @@ export async function setSubtaskDone(
   // leaving the caller to find a ticked box with a claim that never moved.
   const sync = syncSubtaskClaim(board, path, line, done);
   const laneRefused = sync && target.ctx ? childLaneRefusal(board, sync, target.ctx) : null;
-  // The note the second half writes is asked before the tick, so one that cannot be written
-  // stops the change whole rather than leaving a ticked box beside a card that did not move.
-  if (sync && laneRefused === null) await repo.checkWritable(sync.path);
+  // The notes the second half writes, the child and every other card listing it, are asked before
+  // the tick, so one that cannot be written stops the change whole rather than leaving a ticked
+  // box beside a card that did not move.
+  if (sync && laneRefused === null) await repo.checkMove(sync);
   await repo.toggleSubtask(path, line, done);
   if (!sync) return null;
   if (laneRefused !== null) return laneRefused;
@@ -134,6 +141,21 @@ export async function setCardPriority(
   repo: CardRepository,
   target: { path: string; value: string; current?: string },
 ): Promise<void> {
+  const learns = await writeCardPriority(repo, target);
+  if (learns !== null) await repo.rememberPriorities([learns]);
+}
+
+/**
+ * The card's half of {@link setCardPriority}: ask the board's note whether it can learn the value,
+ * then write the card. Answers with the value the board's note is to learn, which the caller hands
+ * to `rememberPriorities` once it has written the rest of the card, or `null` for a cleared one.
+ * The board's note is asked first and written last: a note that cannot be written stops the change
+ * before either is touched, and a card that refuses a later field leaves the board alone.
+ */
+export async function writeCardPriority(
+  repo: CardRepository,
+  target: { path: string; value: string; current?: string },
+): Promise<string | null> {
   // Priorities compare without regard to case, so picking the one a card already has — which a
   // picker marks as current even when the board's vocabulary spells it differently — keeps the
   // note's own spelling, and the write finds nothing to change. `current` is the value the caller
@@ -144,28 +166,43 @@ export async function setCardPriority(
   // stray empty value and a misleading `Priority → ` history line.
   if (value === "") {
     await repo.unsetFrontmatterKey(target.path, "priority");
-    return;
+    return null;
   }
-  // The card is asked first and the board's note written first, so a note that cannot be written
-  // stops the change before either is touched. `rememberPriorities` merges against the note
-  // itself, so handing it the one new value is enough: whatever the note already holds keeps its
-  // place and its spelling.
-  await repo.checkWritable(target.path, { priority: value });
-  await repo.rememberPriorities([value]);
+  // `rememberPriorities` merges against the note itself, so handing it the one new value is
+  // enough: whatever the note already holds keeps its place and its spelling.
+  await repo.checkBoardNote({ priorities: [value] });
   await repo.setFrontmatter(target.path, { priority: value });
+  return value;
 }
 
 /**
- * Teach the board the priority a card about to be made will carry, before the card exists: a board
- * note that cannot be written then stops the card being made, rather than leaving one without the
- * field it was asked for.
+ * Give a card the column `status` through its own property, and tick or untick the checklist lines
+ * naming it in other cards to match, as a dragged tile's would. Those cards are asked first, so one
+ * that cannot be written stops the change before the card moves.
  */
-export async function rememberCardPriority(
+export async function setCardStatus(
+  repo: CardRepository,
+  board: Board,
+  target: { path: string; status: string },
+): Promise<void> {
+  const sync = syncSubcardLines(board, target.path, target.status);
+  if (sync) await repo.checkMove(sync);
+  await repo.setFrontmatter(target.path, { status: target.status });
+  if (sync) await repo.applyMove(sync);
+}
+
+/**
+ * Ask the board's note whether it can learn the priority a card about to be made will carry, before
+ * the card exists: one that cannot be written then stops the card being made. The note learns it
+ * once the card is there ({@link writeNewCardFields}), so a card that cannot be made teaches it
+ * nothing.
+ */
+export async function checkNewCardPriority(
   repo: CardRepository,
   fields: Partial<CardFrontmatter>,
 ): Promise<void> {
   const priority = typeof fields.priority === "string" ? fields.priority.trim() : "";
-  if (priority !== "") await repo.rememberPriorities([priority]);
+  if (priority !== "") await repo.checkBoardNote({ priorities: [priority] });
 }
 
 /**
@@ -193,7 +230,7 @@ export async function addCard(
   repo: CardRepository,
   target: { title: string; columnId: string; fill: Partial<CardFrontmatter> },
 ): Promise<string> {
-  await rememberCardPriority(repo, target.fill);
+  await checkNewCardPriority(repo, target.fill);
   const path = await repo.createCard(target.title, target.columnId);
   try {
     await writeNewCardFields(repo, path, target.fill);

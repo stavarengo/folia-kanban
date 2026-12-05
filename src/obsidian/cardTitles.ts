@@ -140,8 +140,11 @@ async function dropTitleKey({ app, writer }: CardFiles, path: string, was: strin
       holdsOld(value) ? undefined : value,
     );
   } catch (e) {
+    const why = failure(app, e);
+    // A refusal already ends by saying to try again once the note is put right.
+    const retry = /try again$/i.test(why) ? "" : " Try again.";
     throw new PartlyWritten(
-      `The file is now called ${name}, but the note's old \`title\` property could not be removed, so the card still shows it: ${failure(app, e)}. Try again.`,
+      `The file is now called ${name}, but the note's old \`title\` property could not be removed, so the card still shows it: ${why}.${retry}`,
       { cause: e },
     );
   }
@@ -166,27 +169,28 @@ function headingRefusal(outcome: Exclude<HeadingRetitle, { text: string }>, titl
     : `The note's heading was changed to "${outcome.found}" while the title was being saved, so nothing was written. Save the title again to replace it.`;
 }
 
-/** Write `title` over the heading the title `was` is read from, or refuse and write nothing. */
+/**
+ * Write `title` over the heading the title `was` is read from, or refuse and write nothing. With
+ * `check`, only refuse: the heading is judged and the note asked, and nothing is written.
+ */
 async function retitleInHeading(
   { app, writer }: CardFiles,
   path: string,
-  was: string,
-  title: string,
+  { was, title, check }: { was: string; title: string; check: boolean },
 ): Promise<void> {
   // The heading is judged inside the write, on the text the write is made on: a heading another
   // writer changed or removed since the title was read is refused there, not written over.
   const seen: { outcome: HeadingRetitle | null } = { outcome: null };
-  await writer
-    .editBody(path, (text) => {
-      seen.outcome = retitleHeading(text, was, title);
-      return "text" in seen.outcome ? seen.outcome.text : text;
-    })
-    .catch((e: unknown) => {
-      throw unwritten(app, e);
-    });
+  const edit = (text: string) => {
+    seen.outcome = retitleHeading(text, was, title);
+    return "text" in seen.outcome ? seen.outcome.text : text;
+  };
+  await (check ? writer.checkBody(path, edit) : writer.editBody(path, edit)).catch((e: unknown) => {
+    throw unwritten(app, e);
+  });
   if (seen.outcome === null || "text" in seen.outcome) return;
   // Nothing was written, so a change arriving now is somebody else's and must reload the board.
-  writer.forgetWrite(path);
+  if (!check) writer.forgetWrite(path);
   throw new Error(headingRefusal(seen.outcome, title));
 }
 
@@ -339,16 +343,19 @@ function folderOf(file: TFile): string {
   return folder === "/" ? "" : folder;
 }
 
+/** A retitle worked out and asked of every note it writes: writing it answers with the card's path. */
+type Retitle = () => Promise<string>;
+
 /**
  * Name the file after `title`, keeping in the `title` key what the file name cannot hold. `was`
  * is the title that key holds now, when the card's title is read from it.
  */
-async function renameAfterTitle(
+async function prepareRename(
   files: CardFiles,
   file: TFile,
   title: string,
   { text, was, titleMode, cards }: { text: string; was: string | null } & RetitleOptions,
-): Promise<string> {
+): Promise<Retitle> {
   const { app, writer } = files;
   // On a `card-title: heading` board a note's first heading is read as its title once the `title`
   // key is gone, so there the key stays for as long as the note has a heading.
@@ -357,40 +364,49 @@ async function renameAfterTitle(
   // The file follows the title. The `title` key exists only while the file name cannot spell the
   // title: a link, a character a file name refuses, or a name another note already has.
   const keyed = shadowed || !namedExactly(dest, title);
+  const drops = !keyed && was !== null;
   const links = titleLinksTo(app, file, dest === file.path ? [] : await cards());
-  // The other cards a retitle writes are asked first, so one that cannot be written stops it
-  // before this card's file has moved and their links have stopped naming it.
+  // Every note the retitle writes is asked before the file moves: this card when its `title` key
+  // is set or taken away, and the cards whose titles link to it. A key that could not be taken
+  // away after the move would leave the card renamed and still showing its old title.
+  if (keyed) await writer.checkWritable(file.path, { [TITLE_KEY]: title });
+  if (drops) await writer.checkWritable(file.path);
   for (const card of links.keys()) await writer.checkWritable(card.path);
-  // Each order is the one a failure halfway leaves readable. A title the key holds is written
-  // before the file moves, so the note never shows a title cut down to its file name; a key no
-  // longer needed goes after the move, so the note keeps its old title until the new one is in.
-  if (keyed) {
-    await writer.writeFrontmatter(file.path, { [TITLE_KEY]: title }).catch((e: unknown) => {
-      throw unwritten(app, e);
-    });
-  }
-  await moveNote(files, file, dest, keyed);
-  // Both steps are tried whatever the other does, and everything left unfinished is reported
-  // together: a retry finds the file already moved and the stale links no longer findable, so
-  // this is the one time they can be named.
-  const unfinished: Error[] = [];
-  const kept = (e: unknown) => void unfinished.push(e instanceof Error ? e : new Error(String(e)));
-  await retargetTitleLinksTo(files, dest, links).catch(kept);
-  if (!keyed && was !== null) await dropTitleKey(files, dest, was).catch(kept);
-  if (unfinished.length > 0) throw allUnfinished(unfinished);
-  return dest;
+  return async () => {
+    // Each order is the one a failure halfway leaves readable. A title the key holds is written
+    // before the file moves, so the note never shows a title cut down to its file name; a key no
+    // longer needed goes after the move, so the note keeps its old title until the new one is in.
+    if (keyed) {
+      await writer.writeFrontmatter(file.path, { [TITLE_KEY]: title }).catch((e: unknown) => {
+        throw unwritten(app, e);
+      });
+    }
+    await moveNote(files, file, dest, keyed);
+    // Both steps are tried whatever the other does, and everything left unfinished is reported
+    // together: a retry finds the file already moved and the stale links no longer findable, so
+    // this is the one time they can be named.
+    const unfinished: Error[] = [];
+    const kept = (e: unknown) =>
+      void unfinished.push(e instanceof Error ? e : new Error(String(e)));
+    await retargetTitleLinksTo(files, dest, links).catch(kept);
+    if (drops && was !== null) await dropTitleKey(files, dest, was).catch(kept);
+    if (unfinished.length > 0) throw allUnfinished(unfinished);
+    return dest;
+  };
 }
 
 /**
- * Give the card in `file` the title `title` (already normalized, not blank) and answer with its
- * path afterwards. Writes nothing when that is the title it has, unless this is a retry.
+ * Work out how the card in `file` takes the title `title` (already normalized, not blank), and ask
+ * every note that writes before writing any: whatever refuses the retitle refuses it here, with
+ * nothing written. The retitle answers with the card's path afterwards, and writes nothing when
+ * that is the title it has, unless this is a retry.
  */
-export async function retitleCard(
+export async function prepareRetitle(
   files: CardFiles,
   file: TFile,
   title: string,
   options: RetitleOptions,
-): Promise<string> {
+): Promise<Retitle> {
   const text = await files.app.vault.cachedRead(file);
   const { title: current, source } = resolveTitle(
     file.basename,
@@ -400,11 +416,15 @@ export async function retitleCard(
   );
   // A heading holds its title whole, so there a save that failed left nothing half done.
   const retried = options.retry && source !== "heading";
-  if (sameTitle(title, current) && !retried) return file.path;
+  if (sameTitle(title, current) && !retried) return () => Promise.resolve(file.path);
   if (source === "heading") {
-    await retitleInHeading(files, file.path, current, title);
-    return file.path;
+    const heading = { was: current, title };
+    await retitleInHeading(files, file.path, { ...heading, check: true });
+    return async () => {
+      await retitleInHeading(files, file.path, { ...heading, check: false });
+      return file.path;
+    };
   }
   const was = source === "frontmatter" ? current : null;
-  return renameAfterTitle(files, file, title, { ...options, text, was });
+  return prepareRename(files, file, title, { ...options, text, was });
 }

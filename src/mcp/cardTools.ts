@@ -7,9 +7,9 @@ import { boardMatchContext } from "../model/board";
 import { laneFill, prospectiveCard, rejectedBeyondTitle } from "../model/lanes";
 import type { Board } from "../model/types";
 import {
-  rememberCardPriority,
-  setCardPriority,
+  checkNewCardPriority,
   setSubtaskDone,
+  writeCardPriority,
   writeNewCardFields,
 } from "../model/boardOps";
 import { SCALAR_ONLY_KEYS, TOOL_REFUSALS } from "../model/properties";
@@ -164,6 +164,33 @@ async function writeField(
   else await repo.setFrontmatter(path, { [key]: value });
 }
 
+/**
+ * Write the fields of an update_card call onto the card, each refusing before it changes anything,
+ * and only then let the board's note learn the priority: a card that refuses a later field leaves
+ * the board as it was.
+ */
+async function writeCardFields(
+  repo: CardRepository,
+  path: string,
+  fields: {
+    description?: string | undefined;
+    priority?: string | null | undefined;
+    due?: string | null | undefined;
+    properties?: Record<string, Parameters<typeof writeField>[3]> | undefined;
+  },
+): Promise<void> {
+  if (fields.description !== undefined) await repo.setDescription(path, fields.description);
+  const learns =
+    fields.priority === undefined
+      ? null
+      : await writeCardPriority(repo, { path, value: fields.priority ?? "" });
+  if (fields.due !== undefined) await writeField(repo, path, "due", fields.due);
+  for (const [key, value] of Object.entries(fields.properties ?? {})) {
+    await writeField(repo, path, key, value);
+  }
+  if (learns !== null) await repo.rememberPriorities([learns]);
+}
+
 const createCard = tool({
   name: "create_card",
   title: "Create a card",
@@ -211,7 +238,7 @@ const createCard = tool({
         ? "No card was created. A card joins that column by carrying what its rule reads, and this one would not — the rule reads something a new card cannot be given, or a field passed here contradicts it. Create it in a column with no rule of its own, and the column will draw it once it carries what the rule reads."
         : "No card was created. The rule's words are matched against the title, and this title does not contain them: create it again with a title that does.",
     );
-    await rememberCardPriority(repo, fields);
+    await checkNewCardPriority(repo, fields);
     const path = await repo.createCard(args.title, args.column);
     // The note exists from here on. A field write that fails afterwards must not be reported as
     // "create_card failed", because an agent hearing that creates the card again and the board
@@ -288,17 +315,15 @@ const updateCard = tool({
     const path = resolveNotePath(board, args.card);
     refuseReservedKeys(board, args.properties);
     if (args.title !== undefined) refuseBlankTitle(args.title);
-    if (args.description !== undefined) {
-      refuseUnsafeDescription(args.description);
-      await repo.setDescription(path, args.description);
-    }
-    if (args.priority !== undefined) {
-      await setCardPriority(repo, { path, value: args.priority ?? "" });
-    }
-    if (args.due !== undefined) await writeField(repo, path, "due", args.due);
-    for (const [key, value] of Object.entries(args.properties ?? {})) {
-      await writeField(repo, path, key, value);
-    }
+    if (args.description !== undefined) refuseUnsafeDescription(args.description);
+    // The other notes this call writes are asked before anything is written: the board's note,
+    // when it learns a new priority, and every note a retitle writes. The card is written first,
+    // so whatever refuses the call refuses it with nothing written.
+    const priority = args.priority?.trim();
+    if (priority) await repo.checkBoardNote({ priorities: [priority] });
+    if (args.title !== undefined)
+      await repo.checkRename(path, args.title, { retry: args.retryTitle === true });
+    await writeCardFields(repo, path, args);
     // Last, so a failed field write leaves the card where the caller last saw it, under the name
     // they addressed it by, rather than renamed with half the change applied.
     if (args.title === undefined) return { path };

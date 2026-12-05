@@ -231,6 +231,29 @@ describe("column actions", () => {
     expect(repo.notices).toEqual([{ message: "cannot write Tasks/Beta.md", tone: "error" }]);
   });
 
+  it.each([
+    ["a card it would move", "checkMove"],
+    ["the board's note", "checkBoardNote"],
+  ] as const)("moves no card and keeps the column when %s cannot be written", async (_, check) => {
+    const user = userEvent.setup();
+    const repo = new FakeRepo(config, {
+      "Tasks/Alpha.md": { fm: { type: "task", status: "doing", order: 1 }, body: "\n# Alpha\n" },
+      "Tasks/Beta.md": { fm: { type: "task", status: "doing", order: 2 }, body: "\n# Beta\n" },
+    });
+    repo[check] = () => Promise.reject(new Error("that note was left as it was"));
+    renderBoard(repo);
+    await screen.findByText("Alpha", { selector: ".folia-card-title" });
+
+    await pickColumnMenu(user, "Doing", /Delete column/);
+
+    await waitFor(() =>
+      expect(repo.notices).toEqual([{ message: "that note was left as it was", tone: "error" }]),
+    );
+    expect(columnTitles()).toEqual(["todo", "doing", "done"]);
+    expect(repo.files.get("Tasks/Alpha.md")?.fm["status"]).toBe("doing");
+    expect(repo.files.get("Tasks/Beta.md")?.fm["status"]).toBe("doing");
+  });
+
   it("keeps the last column", async () => {
     const user = userEvent.setup();
     const repo = new FakeRepo({ ...config, columns: [{ id: "todo", title: "Todo" }] });

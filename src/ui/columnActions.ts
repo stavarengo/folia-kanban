@@ -1,7 +1,7 @@
 import type { Board as BoardModel, ColumnDef } from "../model/types";
 import type { CardRepository } from "../model/repo";
 import type { ColumnPatch } from "../model/columns";
-import { moveColumn, reassignColumn } from "../model/board";
+import { moveColumn, reassignColumn, type CardMutation } from "../model/board";
 import type { BoardActions } from "./context";
 
 type ColumnActions = Pick<
@@ -115,9 +115,17 @@ function deleteColumn(d: ColumnActionDeps, id: string): void {
       notify(plan.refusal, "error");
       return;
     }
-    await rehome(repo, b, plan, reportError);
+    const columns = b.config.columns.filter((c) => c.id !== id);
+    const moves = rehomings(b, plan);
     try {
-      await repo.setColumns(b.config.columns.filter((c) => c.id !== id));
+      // Every note the delete writes is asked first, the board's and each card's it moves, so one
+      // that cannot be written stops the delete before any card has moved.
+      await repo.checkBoardNote({ columns });
+      for (const mut of moves) await repo.checkMove(mut);
+      await rehome(repo, moves, reportError);
+      await repo.setColumns(columns);
+    } catch (e) {
+      reportError(e);
     } finally {
       await load();
     }
@@ -185,22 +193,26 @@ function columnDeletePlan(b: BoardModel, id: string): DeletePlan | { refusal: st
 }
 
 /**
- * Reassign a doomed column's items to its neighbour so none are orphaned — cards through their
- * frontmatter, placed inline todos through their own checklist line. One that cannot be rehomed
- * does not stop the others, but it is not swallowed either: the column is about to go, and an item
- * left claiming it would be stranded quietly.
+ * The writes that reassign a doomed column's items to its neighbour so none are orphaned — cards
+ * through their frontmatter, placed inline todos through their own checklist line.
+ */
+function rehomings(b: BoardModel, plan: DeletePlan): CardMutation[] {
+  const { neighbor } = plan;
+  if (neighbor === undefined) return [];
+  return plan.orphans.flatMap((p) => reassignColumn(b, p, neighbor) ?? []);
+}
+
+/**
+ * Write the {@link rehomings}. One that fails does not stop the others, but it is not swallowed
+ * either: the column is about to go, and an item left claiming it would be stranded quietly.
  */
 async function rehome(
   repo: CardRepository,
-  b: BoardModel,
-  plan: DeletePlan,
+  moves: readonly CardMutation[],
   reportError: (e: unknown) => void,
 ): Promise<void> {
   let stranded: unknown;
-  for (const p of plan.orphans) {
-    if (!plan.neighbor) break;
-    const mut = reassignColumn(b, p, plan.neighbor);
-    if (!mut) continue;
+  for (const mut of moves) {
     try {
       await repo.applyMove(mut);
     } catch (e) {

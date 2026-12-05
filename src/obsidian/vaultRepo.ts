@@ -78,14 +78,14 @@ import {
   type ResolvedBoardConfig,
 } from "./boardConfig";
 import { cardNotesIn, readCard, readContexts } from "./cardNotes";
-import { createCardNote, retitleCard } from "./cardTitles";
+import { createCardNote, prepareRetitle } from "./cardTitles";
 import { failure, readable, readableMessage } from "./failures";
 import { NoteWriter } from "./noteWriter";
 import { followLink, linkTextTo, relationTargetPath, resolveLink } from "./vaultLinks";
 import { renderMarkdown } from "./markdownRender";
 import { collectPropertyNames } from "./propertyNames";
 import { watchFileOps, watchVault } from "./vaultEvents";
-import { applyMove } from "./applyMove";
+import { applyMove, checkMove } from "./applyMove";
 import { StatusReporter, type RepositoryOptions } from "./repositoryOptions";
 
 export class VaultRepository implements CardRepository {
@@ -193,6 +193,16 @@ export class VaultRepository implements CardRepository {
     return this.writer.checkWritable(path, setting);
   }
 
+  checkMove(mutation: CardMutation): Promise<void> {
+    return checkMove(this.app, this.writer, mutation);
+  }
+
+  async checkBoardNote(change: { priorities?: string[]; columns?: ColumnDef[] }): Promise<void> {
+    const learns = change.priorities && (await this.learnedPriorities(change.priorities)) !== null;
+    const reorders = change.columns && (await this.columnsDiffer(change.columns));
+    if (learns || reorders) await this.writer.checkWritable(this.boardPath);
+  }
+
   async applyMove(mutation: CardMutation): Promise<void> {
     await applyMove(this.app, this.writer, mutation, {
       recordHistory: (path, kind, line) => this.maybeHistory(path, kind, line),
@@ -298,7 +308,7 @@ export class VaultRepository implements CardRepository {
    * A title's write, failing only with a reason that can stand beside the field the title was
    * typed in: in plain words, and with no absolute path (see `readable`).
    */
-  private async titled(write: () => Promise<string>): Promise<string> {
+  private async titled<T>(write: () => Promise<T>): Promise<T> {
     try {
       return await write();
     } catch (e) {
@@ -345,27 +355,37 @@ export class VaultRepository implements CardRepository {
     return childPath;
   }
 
-  async setColumns(columns: ColumnDef[]): Promise<void> {
-    const value = serializeColumns(columns);
-    // Compared as the board reads them, so a hand-written `columns: [todo, done]` saved unchanged
-    // is not expanded into the long form behind the person's back.
+  /**
+   * Whether writing `columns` would change the board's note. Compared as the board reads them, so
+   * a hand-written `columns: [todo, done]` saved unchanged is not expanded into the long form
+   * behind the person's back.
+   */
+  private async columnsDiffer(columns: ColumnDef[]): Promise<boolean> {
     const fm = await this.writer.currentFrontmatter(this.boardPath);
-    if (fm !== null && sameValue(serializeColumns(normalizeColumns(fm["columns"])), value)) return;
-    await this.writer.writeFrontmatter(this.boardPath, { columns: value });
+    const stored = fm && serializeColumns(normalizeColumns(fm["columns"]));
+    return stored === null || !sameValue(stored, serializeColumns(columns));
+  }
+
+  async setColumns(columns: ColumnDef[]): Promise<void> {
+    if (!(await this.columnsDiffer(columns))) return;
+    await this.writer.writeFrontmatter(this.boardPath, { columns: serializeColumns(columns) });
+  }
+
+  /**
+   * The list the board's note would hold once it learns `values`, or `null` when it knows them all.
+   * Asked BEFORE opening a write: `processFrontMatter` re-serializes the whole frontmatter block
+   * whether or not the callback changes anything, so a callback that bails out still rewrites the
+   * note — it reflows other properties (it drops the quotes from `filter: "priority:a"`, for one).
+   * Setting a priority the board already knows is the common case, so that would churn the board
+   * note on nearly every priority edit.
+   */
+  private async learnedPriorities(values: string[]): Promise<string[] | null> {
+    const fm = await readBoardFrontmatter(this.app, this.file(this.boardPath), this.boardPath);
+    return mergePriorities(normalizePriorities(fm["priorities"]), values);
   }
 
   async rememberPriorities(values: string[]): Promise<void> {
-    const boardFile = this.file(this.boardPath);
-    // Decide whether to write BEFORE opening the write. `processFrontMatter` re-serializes the
-    // whole frontmatter block whether or not the callback changes anything, so a callback that
-    // bails out still rewrites the note — it reflows other properties (it drops the quotes from
-    // `filter: "priority:a"`, for one). Setting a priority the board already knows is the common
-    // case, so that would churn the board note on nearly every priority edit.
-    const current = normalizePriorities(
-      (await readBoardFrontmatter(this.app, boardFile, this.boardPath))["priorities"],
-    );
-    if (mergePriorities(current, values) === null) return;
-
+    if ((await this.learnedPriorities(values)) === null) return;
     await this.writer.processFrontMatter(this.boardPath, (fm) => {
       // Merge again, now against the note as it is INSIDE the write rather than the snapshot read
       // above: that is what makes a second edit landing mid-reload additive rather than a clobber.
@@ -408,21 +428,29 @@ export class VaultRepository implements CardRepository {
   }
 
   renameCard(path: string, newTitle: string, options: { retry?: boolean } = {}): Promise<string> {
-    return this.titled(async () => {
-      const file = this.file(path);
-      const title = normalizeTitle(newTitle);
-      if (!title) return path; // blank title — no-op, per the CardRepository contract
-      const config = await this.readConfig();
-      return retitleCard({ app: this.app, writer: this.writer }, file, title, {
-        titleMode: config.titleMode,
-        retry: options.retry === true,
-        // A card that cannot be read holds no title to rewrite, and is no reason this retitle fails.
-        cards: async () => {
-          const folder = this.app.vault.getFolderByPath(config.cardFolder);
-          if (folder === null) return [];
-          return cardNotesIn(this.app, folder, this.boardPath, { skipUnreadable: true });
-        },
-      });
+    return this.titled(async () => (await this.retitle(path, newTitle, options))());
+  }
+
+  async checkRename(path: string, newTitle: string, options: { retry?: boolean } = {}) {
+    await this.titled(() => this.retitle(path, newTitle, options));
+  }
+
+  /** The retitle of `path`, worked out and asked of every note it writes, ready to write. */
+  private async retitle(path: string, newTitle: string, options: { retry?: boolean }) {
+    const file = this.file(path);
+    const title = normalizeTitle(newTitle);
+    // A blank title is a no-op, per the CardRepository contract.
+    if (!title) return () => Promise.resolve(path);
+    const config = await this.readConfig();
+    return prepareRetitle({ app: this.app, writer: this.writer }, file, title, {
+      titleMode: config.titleMode,
+      retry: options.retry === true,
+      // A card that cannot be read holds no title to rewrite, and is no reason this retitle fails.
+      cards: async () => {
+        const folder = this.app.vault.getFolderByPath(config.cardFolder);
+        if (folder === null) return [];
+        return cardNotesIn(this.app, folder, this.boardPath, { skipUnreadable: true });
+      },
     });
   }
 

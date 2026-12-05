@@ -39,7 +39,7 @@ export async function applyMove(
   mutation: CardMutation,
   hooks: MoveHooks,
 ): Promise<void> {
-  await refuseUnwritable(app, writer, mutation);
+  await checkMove(app, writer, mutation);
   const placement = await writePlacement(writer, mutation);
   if (placement) hooks.onPlaced?.(placement);
   // Whether the moved note itself changed, which is what its history line describes: a move that
@@ -66,9 +66,9 @@ const tickedText = (text: string, links: readonly string[], done: boolean): stri
 /**
  * Ask every note the move is about to write whether it can be written, before the first of them
  * is: the moved note, and each parent whose checklist would change. A parent that has gone
- * missing is passed over here, as `tickParents` passes it over.
+ * missing is passed over here, as `tickParents` passes it over. Writes nothing.
  */
-async function refuseUnwritable(
+export async function checkMove(
   app: App,
   writer: NoteWriter,
   mutation: CardMutation,
