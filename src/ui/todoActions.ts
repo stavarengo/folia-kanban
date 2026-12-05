@@ -63,7 +63,7 @@ export function todoActions(
     removeTodo: async (path, line) => {
       try {
         const ok = await repo.confirm({
-          title: "Remove todo",
+          title: "Remove subtask",
           message: `Remove "${line.text}" from the note's checklist?`,
           cta: "Remove",
         });
@@ -94,7 +94,7 @@ async function moveTodo(
   // rather than swallowed, with the same reload behind it.
   if (!b || !b.cards[path])
     throw new Error(
-      `The board no longer draws the todo that was moved in "${path}". Let it reload and try again.`,
+      `The board no longer draws the subtask that was moved in "${path}". Let it reload and try again.`,
     );
   // A placed checklist line stands in a column exactly as a card does, so a lane may no
   // more take one by hand.
@@ -119,7 +119,7 @@ async function moveTodo(
     // nowhere to have landed. Only that is said out loud.
     if (subtaskRef(b, path, line.index)?.kind !== "todo")
       throw new Error(
-        `The board no longer draws the todo that was moved in "${path}". Let it reload and try again.`,
+        `The board no longer draws the subtask that was moved in "${path}". Let it reload and try again.`,
       );
     return;
   }

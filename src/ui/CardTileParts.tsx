@@ -273,7 +273,7 @@ export function CardActions({
         icon="trash-2"
         label={
           todoRef
-            ? `Remove todo "${plainTitleText(card.title)}"`
+            ? `Remove subtask "${plainTitleText(card.title)}"`
             : `Delete "${plainTitleText(card.title)}"`
         }
         stopPropagation={["click"]}

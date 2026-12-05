@@ -117,7 +117,7 @@ export function todoMenu(a: BoardActions, path: string, line: TodoLine): MenuRow
   return [
     { title: "Mark done", icon: "circle-check", onClick: () => a.toggleTodo(path, line, true) },
     {
-      title: "Remove todo",
+      title: "Remove subtask",
       icon: "trash-2",
       warning: true,
       onClick: () => void a.removeTodo(path, line),

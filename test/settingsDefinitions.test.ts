@@ -163,7 +163,7 @@ describe("settingDefinitions", () => {
     expect(laidOut).toHaveLength(new Set(laidOut).size);
   });
 
-  // A short name reads better under a heading but takes words with it: "Next todos shown" no
+  // A short name reads better under a heading but takes words with it: "Next subtasks shown" no
   // longer contains "cards on the board", and Obsidian does not index the heading above it. Every row
   // carries its own heading as a search term so a search that used to land on it still does.
   it("gives every row the heading it sits under as a search term", () => {

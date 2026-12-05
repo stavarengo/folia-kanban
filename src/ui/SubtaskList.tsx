@@ -284,8 +284,8 @@ export function CardSubtasks({
       </ul>
       <AddInline
         draft={todoDraft}
-        label="Add a todo"
-        placeholder="Add a todo…"
+        label="Add a subtask"
+        placeholder="Add a subtask…"
         write={(text) => mutate(() => repo.addTodo(path, text))}
       />
       <AddSubcard

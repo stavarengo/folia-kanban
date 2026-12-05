@@ -101,12 +101,12 @@ export const SETTING_COPY = {
     desc: "What the add-card button does: add a card in place, add it and open its details, or open the details and create the card from there.",
   },
   cardNextTodos: {
-    name: "Next todos shown",
-    desc: "How many of a card's next undone todos to preview on its tile. Zero shows none.",
+    name: "Next subtasks shown",
+    desc: "How many of a card's next unticked subtasks to preview on its tile. Zero shows none.",
   },
   subitemsDefault: {
     name: "Subitems default state",
-    desc: "Whether a card's nested subitems (its inline todos preview and its subcard files) start expanded or collapsed. Toggling a card, or a column's collapse/expand-all, overrides this for that card from then on.",
+    desc: "Whether a card's nested subitems (its preview of next subtasks and its subcard files) start expanded or collapsed. Toggling a card, or a column's collapse/expand-all, overrides this for that card from then on.",
   },
   userName: {
     name: "Your name",
@@ -188,7 +188,7 @@ export type RowControlSpec =
 /** Placeholder shown in the "Your name" field. */
 export const USER_NAME_PLACEHOLDER = "Alex";
 
-/** Upper bound of the next-todos preview: more than a handful stops being a preview. */
+/** Upper bound of the next-subtasks preview: more than a handful stops being a preview. */
 export const CARD_NEXT_TODOS_MAX = 5;
 
 /** What each row is drawn with. `held` means the row draws itself — see {@link heldFieldOutcome}. */
@@ -270,7 +270,7 @@ export function isGroupShown(id: SettingGroupSpec["id"], settings: KanbanSetting
 
 /**
  * Extra words the 1.13 settings search should find a row by. Short names read better under a
- * heading but they take words with them — a row called "Next todos shown" no longer contains
+ * heading but they take words with them — a row called "Next subtasks shown" no longer contains
  * "cards on the board", and the heading above it is not indexed. Each row therefore carries its own
  * heading plus whatever it used to be called, so a search that used to land on it still does.
  */
@@ -281,7 +281,7 @@ export const AGENT_ACCESS_ALIAS = "agent access";
 export const EXTRA_ALIASES: Partial<Record<EditableSettingKey, readonly string[]>> = {
   boardNoteDefaultView: ["default view", "folia-view", "markdown editor"],
   addCardFlow: ["add card button", "new card", "inline"],
-  cardNextTodos: ["todos", "checklist", "preview"],
+  cardNextTodos: ["next todos shown", "todos", "subtasks", "checklist", "preview"],
   subitemsDefault: ["subcards", "collapse", "expand"],
   userName: ["comments", "author", "signature", "unread", "assign", "assignee", "mine"],
   historyScope: ["history scope", "log", "audit"],

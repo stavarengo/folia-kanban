@@ -699,7 +699,7 @@ describe("card detail", () => {
     await user.click(within(detail).getByLabelText("Toggle first todo"));
     // first todo now done -> body has it checked
     expect(repo.files.get("Tasks/Alpha.md")!.body).toMatch(/- \[x\] first todo/);
-    await user.type(within(detail).getByLabelText("Add a todo"), "extra task{Enter}");
+    await user.type(within(detail).getByLabelText("Add a subtask"), "extra task{Enter}");
     expect(await within(detail).findByText("extra task")).toBeInTheDocument();
   });
 
@@ -2452,7 +2452,7 @@ describe("card context menu", () => {
       const { main } = await focusCard("placed", repo);
       fireEvent.keyDown(main, { key: "ContextMenu" });
       const menu = await screen.findByRole("menu");
-      expect(within(menu).getByRole("menuitem", { name: "Remove todo" })).toBeInTheDocument();
+      expect(within(menu).getByRole("menuitem", { name: "Remove subtask" })).toBeInTheDocument();
     });
   });
 
@@ -2914,7 +2914,7 @@ describe("card context menu", () => {
       .setup()
       .click(within(menu).getByRole("menuitemradio", { name: "With its card" }));
 
-    await expectNotice(repo, /no longer draws the todo/);
+    await expectNotice(repo, /no longer draws the subtask/);
     expect(repo.files.get("Tasks/First.md")!.body).toBe(before);
   });
 
@@ -2981,7 +2981,7 @@ describe("card context menu", () => {
 
     await user.selectOptions(await within(detail).findByLabelText("Column for real one"), "doing");
 
-    await expectNotice(repo, /no longer draws the todo/);
+    await expectNotice(repo, /no longer draws the subtask/);
     expect(repo.files.get("Tasks/Renamed.md")!.body).toBe(before);
   });
 
@@ -3117,7 +3117,7 @@ describe("card context menu", () => {
     const menu = await menuOnBetaAfterAlphaGoes(repo);
     const before = repo.files.get("Tasks/First.md")!.body;
 
-    await userEvent.setup().click(within(menu).getByRole("menuitem", { name: /Remove todo/ }));
+    await userEvent.setup().click(within(menu).getByRole("menuitem", { name: /Remove subtask/ }));
 
     await waitFor(() => expect(repo.confirms).toHaveLength(1));
     expect(repo.confirms[0]?.message).toContain('"beta"');
@@ -3253,7 +3253,7 @@ describe("card context menu", () => {
     expect(repo.notices).toEqual([]);
   });
 
-  // The same shift reaches the tile's own "Remove todo?", which is not a menu but outlives a reload
+  // The same shift reaches the tile's own "Remove subtask?", which is not a menu but outlives a reload
   // just as one does: a placed todo's tile is named by the position of its line, so a line taken
   // away above it leaves the tile standing, redrawn from whatever slid into that position, with the
   // confirm still open on what the person clicked.
@@ -3270,7 +3270,7 @@ describe("card context menu", () => {
     render_(repo, { ...DEFAULT_SETTINGS, cardNextTodos: 3 });
     const user = userEvent.setup();
     const tile = (await screen.findByText("beta")).closest(".folia-card") as HTMLElement;
-    await user.click(within(tile).getByLabelText('Remove todo "beta"'));
+    await user.click(within(tile).getByLabelText('Remove subtask "beta"'));
     await waitFor(() => expect(repo.confirms).toHaveLength(1));
     expect(repo.confirms[0]?.message).toContain('"beta"');
     repo.files.get("Tasks/First.md")!.body =
@@ -3318,16 +3318,16 @@ describe("card context menu", () => {
     const user = userEvent.setup();
     const before = repo.files.get("Tasks/First.md")!.body;
     repo.answerConfirm = () => false;
-    await user.click(within(menu).getByRole("menuitem", { name: /Remove todo/ }));
+    await user.click(within(menu).getByRole("menuitem", { name: /Remove subtask/ }));
     await waitFor(() => expect(repo.confirms).toHaveLength(1));
-    expect(repo.confirms[0]).toMatchObject({ title: "Remove todo", cta: "Remove" });
+    expect(repo.confirms[0]).toMatchObject({ title: "Remove subtask", cta: "Remove" });
     expect(repo.confirms[0]?.message).toContain('"real two"');
     expect(repo.files.get("Tasks/First.md")!.body).toBe(before);
 
     repo.answerConfirm = () => true;
     fireEvent.contextMenu(todoRow);
     const again = await screen.findByRole("menu");
-    await user.click(within(again).getByRole("menuitem", { name: /Remove todo/ }));
+    await user.click(within(again).getByRole("menuitem", { name: /Remove subtask/ }));
     await waitFor(() => expect(repo.files.get("Tasks/First.md")!.body).not.toContain("real two"));
   });
 });
@@ -6454,7 +6454,7 @@ describe("the detail panel's reads and field writes stay with their card", () =>
     render_(repo);
     await user.click(await screen.findByText("Alpha"));
     let detail = await screen.findByTestId("card-detail");
-    await user.type(within(detail).getByLabelText("Add a todo"), "slow todo{Enter}");
+    await user.type(within(detail).getByLabelText("Add a subtask"), "slow todo{Enter}");
     await user.click(within(detail).getByRole("button", { name: "Beta" }));
     await screen.findByRole("heading", { name: "Beta" });
     // Opening another card is a new panel: re-read the live one, the old node is gone.
@@ -6546,12 +6546,12 @@ describe("work started on one card does not reach the card opened next", () => {
     render_(repo);
     await user.click(await screen.findByText("Alpha"));
     const detail = await screen.findByTestId("card-detail");
-    await user.type(within(detail).getByLabelText("Add a todo"), "alpha todo{Enter}");
+    await user.type(within(detail).getByLabelText("Add a subtask"), "alpha todo{Enter}");
     await user.click(within(detail).getByRole("button", { name: "Beta" }));
     await screen.findByRole("heading", { name: "Beta" });
     fail();
     await expectNotice(repo, "too late");
-    expect(within(detail).getByLabelText("Add a todo")).toHaveValue("");
+    expect(within(detail).getByLabelText("Add a subtask")).toHaveValue("");
   });
 
   it("a description save finishing on the previous card leaves the next card's editor alone", async () => {
@@ -6816,7 +6816,7 @@ describe("the panel's section inputs belong to the card they were typed on (2026
     await user.click(await screen.findByText("Alpha"));
     const alpha = await screen.findByTestId("card-detail");
     await user.type(within(alpha).getByLabelText("Write a comment"), "half a comment");
-    await user.type(within(alpha).getByLabelText("Add a todo"), "half a todo");
+    await user.type(within(alpha).getByLabelText("Add a subtask"), "half a todo");
     await user.type(within(alpha).getByLabelText("Add a subcard"), "half a subcard");
     await user.type(within(alpha).getByLabelText("Link a card under Blocks"), "half a link");
     await user.type(within(alpha).getByLabelText("New property name"), "energy");
@@ -6827,7 +6827,7 @@ describe("the panel's section inputs belong to the card they were typed on (2026
     const gamma = await screen.findByTestId("card-detail");
     for (const label of [
       "Write a comment",
-      "Add a todo",
+      "Add a subtask",
       "Add a subcard",
       "Link a card under Blocks",
       "New property name",
@@ -6885,12 +6885,12 @@ describe("the panel's section inputs belong to the card they were typed on (2026
     await user.click(tile());
     const detail = await screen.findByTestId("card-detail");
     await user.type(within(detail).getByLabelText("Write a comment"), "half a comment");
-    await user.type(within(detail).getByLabelText("Add a todo"), "half a todo");
+    await user.type(within(detail).getByLabelText("Add a subtask"), "half a todo");
     await user.click(tile());
     const again = await screen.findByTestId("card-detail");
     expect(again).toBe(detail);
     expect(within(again).getByLabelText("Write a comment")).toHaveValue("half a comment");
-    expect(within(again).getByLabelText("Add a todo")).toHaveValue("half a todo");
+    expect(within(again).getByLabelText("Add a subtask")).toHaveValue("half a todo");
   });
 });
 
@@ -6911,7 +6911,7 @@ describe("a rename under the open panel keeps what was typed in it (20260826.09)
     await user.click(await screen.findByText("Alpha"));
     const detail = await screen.findByTestId("card-detail");
     await user.type(within(detail).getByLabelText("Write a comment"), "half a comment");
-    await user.type(within(detail).getByLabelText("Add a todo"), "half a todo");
+    await user.type(within(detail).getByLabelText("Add a subtask"), "half a todo");
     const area = within(detail).getByLabelText("Value of area");
     await user.clear(area);
     await user.type(area, "garden");
@@ -6923,7 +6923,7 @@ describe("a rename under the open panel keeps what was typed in it (20260826.09)
     // The board has not reloaded yet: this is exactly the window the panel used to disappear in.
     expect(screen.getByTestId("card-detail")).toBe(detail);
     expect(within(detail).getByLabelText("Write a comment")).toHaveValue("half a comment");
-    expect(within(detail).getByLabelText("Add a todo")).toHaveValue("half a todo");
+    expect(within(detail).getByLabelText("Add a subtask")).toHaveValue("half a todo");
     expect(within(detail).getByLabelText("Value of area")).toHaveValue("garden");
     expect(within(detail).getByLabelText("Edit description")).toHaveValue("Desc A and more");
 
