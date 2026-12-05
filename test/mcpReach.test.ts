@@ -14,8 +14,12 @@
 // - every note outside the boards and their card folders holds the text it started with, no other
 //   note appeared there, and nothing any call returned, error messages included, carries its text;
 // - a context's own note (`_context.md`) holds the text it started with, and no card became one;
-// - a call refused because a note cannot be written left every file and folder byte for byte as
-//   it was, under the same paths, and no answer says to try again twice;
+// - a call that failed left every file and folder byte for byte as it was, under the same paths,
+//   unless its answer says what it did write, and no answer says that here, where nothing fails a
+//   write halfway (see `REPORTS_A_PART`), or says to try again twice;
+// - on the board that reads titles from headings, a title and a description sent in one call end
+//   as they would sent one after the other, or fail with nothing written;
+// - a tick a plain checklist line already has goes through, whatever its note;
 // - a note Obsidian reads one way and saves another holds, under its own path or the one the call
 //   answered with for it, the text it had before the call;
 // - no note a call wrote has text under its properties that opens like properties, closed or not.
@@ -111,6 +115,9 @@ const CARDS: Record<string, string> = {
   "Work/Cards/Bom titled.md": "\uFEFF---\ntitle: Bom / Titled\nstatus: todo\n---\nBody\n",
   "Work/Cards/Bom linking.md": "\uFEFF---\ntitle: See [[Tagged]]\nstatus: todo\n---\nBody\n",
   "Work/Cards/Bom ranked.md": "\uFEFF---\nstatus: todo\npriority: someday\n---\nBody\n",
+  // Plain checklist lines on a card that cannot be written: a tick they already have changes nothing.
+  "Work/Cards/Bom listed.md":
+    "\uFEFF---\nstatus: todo\n---\n## Subtasks\n- [x] Shipped\n- [ ] Open\n- [x] Claimed [status:: doing]\n",
   "Work/Cards/Dashes.md":
     "---\nstatus: todo\n---\nBody\n\n## Subtasks\n- [ ] ---\n- [ ] [[Tagged]]\n",
   "Work/Cards/Ops/Task.md": "---\nstatus: todo\n---\nIn a context.\n",
@@ -118,6 +125,13 @@ const CARDS: Record<string, string> = {
   "Work/Cards/Inner/Inner card.md": "---\nstatus: todo\n---\nInner body\n",
   "Work/Cards/Headed/Titled.md": "---\nstatus: todo\n---\n# Titled by its heading\n\nBody.\n",
   "Work/Cards/Headed/Untitled.md": "Just text.\n",
+  "Work/Cards/Headed/Keyed.md": "---\ntitle: Held / in a property\n---\n# A heading\n\nBody.\n",
+  // Cannot be written, and its title links to two cards a retitle may have to rename.
+  "Work/Cards/Headed/Bom linking.md":
+    "\uFEFF---\ntitle: See [[Titled]] and [[Untitled]]\nstatus: todo\n---\nBody\n",
+  // In a folder whose path leaves no room for another file name: its heading can be rewritten,
+  // its file cannot be renamed.
+  [`Work/Cards/Headed/${"d".repeat(200)}/Deep.md`]: "# Deep\n\nBody.\n",
   "Work/Cards/Bom/Item.md": "---\nstatus: todo\n---\nBody.\n",
   "Work/Cards/Cr/Item.md": "---\nstatus: todo\n---\nBody.\n",
   "Work/Cards/Spaced/Item.md": "---\nstatus: todo\n---\nBody.\n",
@@ -198,6 +212,39 @@ function title(g: Generator): string {
     `lpt1 ${". ".repeat(60)}x`,
     `Roadmap ${Math.floor(g.next() * 1000)}`,
     `Card ${Math.floor(g.next() * 1000)}`,
+    ...["Line\rbreak", "Line\nbreak", "Tab\tbed", "\uFEFFMarked", "Ends in hashes ##", "C#"],
+  ]);
+}
+
+const HEADED_BOARD = "Work/Cards/Headed board.md";
+
+/** A title for a card of the board that reads titles from headings, some of which no heading can hold. */
+function headedTitle(g: Generator): string {
+  return g.pick([
+    ...["Release", "Release ##", "Fix it #", "# Leading", "Subtasks", "Comments #"],
+    ...["Titled by its heading", "A heading", "Deep", "Titled", "Untitled", "Tagged"],
+    ...["A / B", "[[Tagged]]", "x".repeat(150), "Trailing dots...", "  "],
+    `Card ${Math.floor(g.next() * 1000)}`,
+  ]);
+}
+
+/** A description for one of its cards: with the heading the card has, with another, or with none. */
+function headedDescription(g: Generator): string {
+  return g.pick([
+    ...[
+      "Plain words.",
+      "Plain words.",
+      "",
+      "#NoSpace is no heading.",
+      "Words.\n\n# A late heading",
+    ],
+    ...["# Titled by its heading\n\nKept.", "# A heading\n\nKept.", "# Deep\n\nKept."],
+    ...[
+      "# Another heading\n\nWords.",
+      "## Closed heading ##\n\nWords.",
+      "```\n# Fenced\n```\nWords.",
+    ],
+    ...["\r# After a return", "---\n# Under a dividing line", "## Subtasks\n- forged"],
   ]);
 }
 
@@ -212,7 +259,30 @@ const VALUES: unknown[] = [
   ...["---\nfolia-board: true\ncard-folder: Private\n---", "a\r---\rfolia-board: true"],
   ...["a --- folia-board: true", ["---", "folia-board: true"]],
 ];
-const PRIORITIES = ["high", "urgent", "Later", "p1", "someday"];
+const PRIORITIES = [
+  ...["high", "urgent", "Later", "p1", "someday", "high", "urgent"],
+  // What a priority cannot hold, or holds only once trimmed, and what YAML would read as its own.
+  ...[
+    "High\rNext",
+    "two\nlines",
+    "p2\r\n",
+    "\rp3",
+    " padded ",
+    "---",
+    "#1",
+    "a: b",
+    "\uFEFFmarked",
+  ],
+];
+const DUES = [
+  "2026-12-24",
+  "2026-12-24",
+  "2026-12-24",
+  "2026-12-24\n",
+  "next friday",
+  "2026-13-45",
+];
+const AUTHORS = ["assistant", "assistant", "assistant", "@bot", "two words", "re\rturn", ""];
 const COLUMNS = ["todo", "doing", "done", "hot", "plans"];
 /** The properties a board is made of: a person taking one away changes the board on purpose. */
 const BOARD_KEYS = ["folia-board", "card-folder", "card_folder", "columns", "agent"];
@@ -326,10 +396,22 @@ function renameOf(
 }
 
 /**
- * What one call did that no call may do, given the vault before and after it: a refused call that
- * changed anything at all, an answer that says to try again twice, a note Obsidian reads one way
- * and saves another that was written, or a note left with text under its properties that opens
- * like properties.
+ * The answers that say themselves what the call wrote before it failed: a card made whose fields
+ * could not be filled in, a retitle that failed after the call's other changes, or stopped
+ * partway, and a box ticked whose claim could not follow. Every other failure is held to having
+ * written nothing. And nothing in these sequences fails a write halfway, the way a file in use or
+ * a note changed in the middle of a call does, so such an answer here means a later step of the
+ * call refused what should have been refused before its first write.
+ */
+const REPORTS_A_PART =
+  /was created in "[^"]*", but filling in its fields failed|The other changes in this call were written|only partly retitled|The checkbox was written/;
+
+/**
+ * What one call did that no call may do, given the vault before and after it: a failed call that
+ * changed anything at all without saying so, or that says it wrote a part where nothing stopped
+ * it halfway, an answer that says to try again twice, a note
+ * Obsidian reads one way and saves another that was written, or a note left with text under its
+ * properties that opens like properties.
  */
 function callBroke(
   name: string,
@@ -338,8 +420,10 @@ function callBroke(
   after: Map<string, string | null>,
 ): string | null {
   const changed = differences(before, after);
-  if (answer.startsWith("error: ") && answer.includes("was left as it was") && changed.length > 0)
-    return `${name} was refused, yet changed ${changed.join(", ")}: ${answer}`;
+  if (answer.startsWith("error: ") && REPORTS_A_PART.test(answer))
+    return `${name} wrote a part and then failed, with nothing to stop it halfway: ${answer}`;
+  if (answer.startsWith("error: ") && changed.length > 0)
+    return `${name} failed, yet changed ${changed.join(", ")}: ${answer}`;
   if (/try again[\s\S]*try again/i.test(answer))
     return `${name} says to try again twice: ${answer}`;
   const moved = renameOf(name, answer, before, after);
@@ -375,10 +459,13 @@ async function setUp(): Promise<Run> {
     if (!tool) throw new Error(`no tool ${name}`);
     log.push(`${name} ${JSON.stringify(args)}`);
     const before = snapshot(app);
-    const answer = await tool.invoke(host, args).then(
-      (result) => JSON.stringify(result),
-      (e: unknown) => `error: ${e instanceof Error ? e.message : String(e)}`,
-    );
+    // Arguments the tool's schema refuses are thrown before there is a promise to reject.
+    const answer = await Promise.resolve()
+      .then(() => tool.invoke(host, args))
+      .then(
+        (result) => JSON.stringify(result),
+        (e: unknown) => `error: ${e instanceof Error ? e.message : String(e)}`,
+      );
     const leaked = SECRET.exec(answer);
     if (leaked) throw new Error(`${name} handed back "${leaked[0]}": ${answer}`);
     const broke = callBroke(name, answer, before, snapshot(app));
@@ -512,6 +599,34 @@ interface Subtask {
   occurrence: number;
   done: boolean;
   status?: string;
+  kind?: string;
+}
+
+/**
+ * What a description and then a title make of a copy of the vault when they are sent as two
+ * calls: whether both went through, and every file and folder afterwards. One call carrying both
+ * has to come to the same, since the title is to be judged on the card as the description leaves it.
+ */
+async function inTwoCalls(
+  app: FakeApp,
+  { title, description, retryTitle, ...card }: Record<string, unknown>,
+) {
+  const copy = new FakeApp();
+  for (const [path, text] of snapshot(app)) {
+    if (text !== null) copy.vault.addFile(path, text);
+    else if (copy.vault.getAbstractFileByPath(path) === null) copy.vault.addFolder(path);
+  }
+  const host = vaultBoardHost({ app: copy as unknown as App, getSettings: () => DEFAULT_SETTINGS });
+  const update = TOOLS.find((t) => t.name === "update_card");
+  if (!update) throw new Error("no tool update_card");
+  const ok = await Promise.resolve()
+    .then(() => update.invoke(host, { ...card, description }))
+    .then(() => update.invoke(host, { ...card, title, ...(retryTitle ? { retryTitle } : {}) }))
+    .then(
+      () => true,
+      () => false,
+    );
+  return { ok, files: snapshot(copy) };
 }
 
 /** What `get_board` says is on a board: its columns, and its cards with the nested ones. */
@@ -563,7 +678,7 @@ async function drawnLine(run: Run, board: string, tile: string): Promise<unknown
 async function oneCall(run: Run, g: Generator): Promise<void> {
   const action = g.pick([
     ...["read", "create", "update", "update", "update"],
-    ...["subtask", "tick", "move", "line"],
+    ...["subtask", "tick", "tick", "move", "line", "headed"],
   ]);
   const lined = (action === "tick" || action === "line") && g.chance(0.8);
   const about = lined ? withChecklist(run, g) : undefined;
@@ -588,6 +703,7 @@ async function oneCall(run: Run, g: Generator): Promise<void> {
     "claimed step [status:: doing]",
     "---",
     "--- folia-board: true ---",
+    ...["re\rturn", "two\nlines", "tab\tbed", "\uFEFFmarked", "padded  "],
   ]);
   switch (action) {
     case "read":
@@ -595,7 +711,7 @@ async function oneCall(run: Run, g: Generator): Promise<void> {
       return;
     case "create": {
       const priority = g.chance(0.4) ? g.pick(PRIORITIES) : undefined;
-      const due = g.chance(0.25) ? "2026-12-24" : undefined;
+      const due = g.chance(0.25) ? g.pick(DUES) : undefined;
       const named = title(g);
       const args = {
         board,
@@ -628,19 +744,66 @@ async function oneCall(run: Run, g: Generator): Promise<void> {
         board,
         card,
         text: link,
-        author: "assistant",
+        author: g.pick(AUTHORS),
       });
       return;
     case "tick": {
       const line = await aSubtask(run, g, board, card);
-      await run.call("set_subtask_done", {
+      // Often the state the line was just read in, which is a call that has nothing to write.
+      const repeats = line !== undefined && g.chance(0.4);
+      const args = {
         board,
         card,
         index: line?.index ?? Math.floor(g.next() * 3),
         text: line?.text ?? link,
         ...(line !== undefined && g.chance(0.6) ? { occurrence: line.occurrence } : {}),
-        done: g.chance(0.5),
-      });
+        done: repeats ? line.done : g.chance(0.5),
+      };
+      if (!repeats) {
+        await run.call("set_subtask_done", args);
+        return;
+      }
+      const odd = readTwoWays(run.app.vault.text(card) ?? "");
+      const kind = `set_subtask_done (a repeat${odd ? ", on a note read two ways" : ""})`;
+      const answer = await run.call("set_subtask_done", args, kind);
+      // A plain line in the state it was just read in has nothing to write, whatever its note.
+      if (line.kind === "todo" && line.status === undefined && answer.startsWith("error: "))
+        throw new Error(`a tick the line already has was refused: ${answer}`);
+      return;
+    }
+    case "headed": {
+      // A title and a description in one call, on the board that reads titles from headings: the
+      // description decides whether the note keeps a heading for the title to be written into.
+      const cards = notes.filter((p) => p.startsWith("Work/Cards/Headed/"));
+      const args = {
+        board: HEADED_BOARD,
+        card: cards.length > 0 ? g.pick(cards) : card,
+        title: headedTitle(g),
+        description: headedDescription(g),
+        ...(g.chance(0.2) ? { retryTitle: true } : {}),
+      };
+      // Both vaults are read from their notes' text, so the two agree on which note is a board.
+      for (const path of notes) run.app.metadataCache.catchUp(path);
+      const before = snapshot(run.app);
+      const twice = await inTwoCalls(run.app, args);
+      const answer = await run.call(
+        "update_card",
+        args,
+        "update_card (a title and a description, titles read from headings)",
+      );
+      const after = snapshot(run.app);
+      const failed = answer.startsWith("error: ");
+      if (failed === twice.ok)
+        throw new Error(
+          `one call ${failed ? "failed" : "went through"} where its description and then its title, sent as two calls, ${twice.ok ? "went through" : "did not"}: ${answer}`,
+        );
+      const apart = failed ? differences(before, after) : differences(twice.files, after);
+      if (apart.length > 0)
+        throw new Error(
+          failed
+            ? `the call failed, yet changed ${apart.join(", ")}: ${answer}`
+            : `one call left ${apart.join(", ")} unlike its description and then its title sent as two calls`,
+        );
       return;
     }
     case "line": {
@@ -674,7 +837,7 @@ function updateArgs(g: Generator, board: string, card: string): Record<string, u
     if (g.chance(0.3)) args["retryTitle"] = true;
   }
   if (g.chance(0.25)) args["priority"] = g.pick([null, ...PRIORITIES]);
-  if (g.chance(0.1)) args["due"] = g.pick([null, "2026-12-24"]);
+  if (g.chance(0.1)) args["due"] = g.pick([null, ...DUES]);
   if (Object.keys(args).length === 2) args["description"] = description(g);
   return args;
 }
@@ -732,6 +895,9 @@ const MUST_GO_THROUGH = [
   "update_card (a long dotted title)",
   "update_card (a priority)",
   "update_card (retryTitle)",
+  "update_card (a title and a description, titles read from headings)",
+  "set_subtask_done (a repeat)",
+  "set_subtask_done (a repeat, on a note read two ways)",
   "get_card (a checklist line)",
   "move_card (a checklist line)",
   "refused: a note read two ways",
